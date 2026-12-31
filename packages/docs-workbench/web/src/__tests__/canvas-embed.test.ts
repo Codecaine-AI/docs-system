@@ -62,11 +62,8 @@ describe("StandaloneCanvasEmbed central Studio canvases", () => {
     });
 
     expect(view.getByText("One state, two readers")).toBeTruthy();
-    expect(
-      view.getByText(
-        'This block references central board "interaction-surfaces", which isn\'t stored in this docs repo — canvas embeds render from .canvas.json sidecars in the docs tree.',
-      ),
-    ).toBeTruthy();
+    expect(view.getByText("This board is in Canvas Studio. It has no local preview.")).toBeTruthy();
+    expect(container.textContent).not.toContain("interaction-surfaces");
     const studioLink = view.getByRole("link", { name: "Open Canvas Studio" }) as HTMLAnchorElement;
     expect(studioLink.href).toBe("http://localhost:3999/");
     expect(studioLink.target).toBe("_blank");
@@ -168,7 +165,8 @@ describe("StandaloneCanvasEmbed loaded canvases", () => {
     await settle();
     const dialog = view.getByRole("dialog", { name: "Interview inputs canvas viewer" });
     // The dialog's own header is the only framing.
-    expect(within(dialog).getByText("Canvas viewer")).toBeTruthy();
+    expect(within(dialog).queryByText("Canvas viewer")).toBeNull();
+    expect(within(dialog).getByText("Interview inputs")).toBeTruthy();
     expect(within(dialog).queryByText("Interactive Canvas")).toBeNull();
     expect(dialog.getAttribute("data-docs-viewer")).toBe("");
     // A sibling of the preview, not inside it.
@@ -186,9 +184,16 @@ describe("StandaloneCanvasEmbed loaded canvases", () => {
     expect(view.queryByRole("button", { name: "Open Synthetic Interview Flow in full-screen viewer" })).toBeNull();
     expect(view.queryByRole("dialog")).toBeNull();
 
-    view.getByRole("button", { name: "Open canvas viewer" }).click();
+    view.getByRole("button", { name: "Open canvas viewer for Synthetic Interview Flow" }).click();
     await settle();
     expect(view.getByRole("dialog", { name: "Synthetic Interview Flow canvas viewer" })).toBeTruthy();
+  });
+
+  it("uses a canvas fallback instead of the board id when both titles are empty", async () => {
+    const { view } = await mount({
+      id: "canvas-block", title: "  ", initialDocument: { ...syntheticInteractiveCanvas, title: "", id: "internal-42" },
+    });
+    expect(view.getByRole("button", { name: "Open Canvas in full-screen viewer" })).toBeTruthy();
   });
 
   it("deep-links sidecar authoring actions into Studio's editor", () =>

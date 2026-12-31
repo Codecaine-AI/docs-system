@@ -9,6 +9,13 @@ const preview = (id: string) => document.getElementById(id)!;
 let closed: Array<string> = [];
 
 const api = {
+  bindDiagramLinks: async () => {
+    for (const host of document.querySelectorAll<HTMLElement>('[data-docs-diagram]')) {
+      const sidecar = host.dataset.docsDiagram === 'canvas' ? syntheticInteractiveCanvas : loginFlow;
+      host.dataset.src = `data:application/json,${encodeURIComponent(JSON.stringify(sidecar))}`;
+    }
+    await import('../viewers');
+  },
   openCanvas: () => openDiagram(syntheticInteractiveCanvas, 'canvas', 'Published canvas', undefined, () => { closed.push('canvas'); preview('canvas-preview').focus(); }, preview('canvas-preview')),
   openSequence: () => openDiagram(loginFlow, 'sequence', 'Published sequence', undefined, () => { closed.push('sequence'); preview('sequence-preview').focus(); }, preview('sequence-preview')),
   openImage: () => openImage(preview('image-preview')),

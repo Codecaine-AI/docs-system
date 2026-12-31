@@ -18,6 +18,7 @@
    `.docs-markdown`; token declarations on :root are the only page-wide part. */
 @import "../../docs-workbench/web/src/theme/index.css";
 @import "./scoped-preflight.css";
+@import "../../docs-viewer/src/styles/diagram.css";
 @import "../../docs-workbench/web/src/shared/_components/SequenceEmbed/styles.css";
 @import "../../docs-viewer/src/styles/list-markers.css";
 @import "../../docs-viewer/src/styles/rich-text.css";
@@ -50,12 +51,10 @@
 
 /* Published diagrams: a fitted static image that opens the full-screen viewer. */
 .docs-article [data-docs-diagram] {position:relative;margin:var(--ds-space-8) 0;border:var(--ds-border-width-hairline) solid var(--border);border-radius:var(--radius,2px);overflow:hidden;}
-.docs-article [data-docs-diagram] figcaption {padding:14px 60px 14px 18px;font-weight:var(--ds-font-weight-semibold);}
-/* The preview is a static SVG painted in the light preset, so the frame behind it and the expand
-   button over it keep the light theme whatever the page does (pinned --ds-light-* tokens). */
-.docs-diagram-preview {display:block;background:var(--ds-light-color-surface-page);}
+/* The published SVG stays light even on a dark page. Keep a native link if viewers.js is absent. */
+.docs-diagram-preview {position:relative;display:block;background:var(--ds-light-color-surface-page);cursor:zoom-in;}
+.docs-diagram-preview:focus-visible {outline:var(--ds-border-width-focus) solid var(--ds-light-color-focus-ring);outline-offset:calc(-1 * var(--ds-border-width-focus));}
 .docs-article .docs-diagram-preview img {display:block;width:100%;height:auto;max-height:none;margin:0;padding:0;border:0;}
-.docs-diagram-expand {position:absolute;top:var(--ds-space-2);right:var(--ds-space-3);display:grid;place-items:center;width:36px;height:36px;border:var(--ds-border-width-hairline) solid var(--ds-light-color-border-strong);border-radius:var(--radius,2px);background:var(--ds-light-color-surface-page);color:var(--ds-light-color-text-ink);font-size:25px;}
 /* viewers.js mounts the workbench embed in a [data-docs-expansion] element at the end of the page.
    The embed draws its own inline preview beside the viewer; the article keeps its static preview,
    so only the viewer ([data-docs-viewer], fixed over the page) shows. */

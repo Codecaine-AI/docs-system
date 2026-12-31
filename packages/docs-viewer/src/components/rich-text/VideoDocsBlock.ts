@@ -1,15 +1,11 @@
 import { Component, Mount, UiSchema } from "@effect/ui";
 import { Html } from "@effect/ui/html";
 import { Effect, Schema } from "effect";
-import { FilmIcon, PlayIcon } from "../../effect-ui/icons";
+import { PlayIcon } from "../../effect-ui/icons";
 import {
   MEDIA_GHOST_BUTTON,
-  MEDIA_HEAD_CLASSES,
-  MEDIA_HEAD_TEXT,
   MEDIA_PANEL_CLASS,
   MEDIA_PANEL_FILL,
-  MediaHeadContent,
-  assetFileName,
 } from "./media-panel";
 
 export const VIDEO_LABEL = "Video";
@@ -101,26 +97,10 @@ export function parseVideoEmbed(rawUrl: string): VideoEmbed | null {
   return null;
 }
 
-/** Mono meta for the panel head: the provider, a host for any other url, the file name for src. */
-function videoMeta(url: string | undefined, embed: VideoEmbed | null, src: string | undefined) {
-  if (embed) return embed.provider;
-  if (url) {
-    try {
-      return new URL(url).hostname.replace(/^www\./, "");
-    } catch {
-      return undefined;
-    }
-  }
-  return src ? assetFileName(src) : undefined;
-}
-
 /** The URL as shown on the card: no scheme, no `www.` (the `title` keeps the full URL). */
 const displayUrl = (url: string) => url.replace(/^https?:\/\//i, "").replace(/^www\./i, "");
 
 /*
- * The video is one media panel (media-panel.ts): text-family tile, title and
- * mono provider / host / file name in the head. Class strings are shared by
- * both surfaces, since the editor's atom node view renders this component.
  * Every video knob keeps its LIGHT default as the literal fallback: `border` /
  * `borderWidth` / `radius` draw the panel frame, `margin` the block, and the
  * caption knobs set the caption line below the panel (a native player, or a
@@ -220,6 +200,7 @@ export const VideoBlock = Html.component({
       body = h.a
         .attrs({
           href: url,
+          "aria-label": title?.trim() ? `Watch ${label} (${displayUrl(url)})` : undefined,
           target: "_blank",
           rel: "noopener noreferrer",
           "data-video-link-card": "true",
@@ -259,9 +240,6 @@ export const VideoBlock = Html.component({
 
     return h.figure.attrs({ class: VIDEO_FIGURE_CLASSES, "data-docs-block-type": "video", "data-source-id": id }).children(
       h.div.attrs({ class: VIDEO_PANEL_CLASSES, "data-docs-media-panel": "" }).children(
-        h.div.class(`${MEDIA_HEAD_CLASSES} ${MEDIA_HEAD_TEXT}`).children(
-          MediaHeadContent(h, { icon: FilmIcon, title: title ?? VIDEO_LABEL, meta: videoMeta(url, embed, src) }),
-        ),
         body,
       ),
       captionBelow ? h.figcaption.class(VIDEO_CAPTION_CLASSES).children(captionBelow) : null,

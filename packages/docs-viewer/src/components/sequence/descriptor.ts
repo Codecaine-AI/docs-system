@@ -1,5 +1,6 @@
 import type { DocBlockDescriptor } from "../../render/block-registry";
 import { WIDE_LEFT_BLOCK_LAYOUT } from "../../render/block-layout";
+import { SequenceEmbedUnavailable } from "../../render/embed-unavailable";
 import { STRUCTURAL_OPS, blockAttrs, stringProp } from "../../render/descriptor-helpers";
 
 export const descriptors: DocBlockDescriptor[] = [
@@ -20,11 +21,7 @@ export const descriptors: DocBlockDescriptor[] = [
       const embed =
         (sequenceId || src) && ctx.renderSequence
           ? ctx.renderSequence(h, { id: block.id, sequenceId, src, title })
-          : h.div
-            .class(
-              "rounded-[var(--radius)] border border-dashed border-[color:var(--docs-sequence-border,var(--border))] bg-muted/30 p-3 text-[length:var(--ds-font-size-ui-xs)] text-muted-foreground",
-            )
-            .children(sequenceId || src ? `Sequence embed: ${sequenceId ?? src}` : "Sequence block is missing a sequenceId or src.");
+          : SequenceEmbedUnavailable(h, { title });
       return h.div
         .key(block.id)
         .attrs({ ...blockAttrs(block), "data-sequence-id": sequenceId, "data-sequence-src": src })

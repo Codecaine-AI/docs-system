@@ -1,6 +1,64 @@
 /* Rich-text read surface: paragraphs, headings, list items and callout
    bodies. Shared by the workbench and docs-publish, like list-markers.css. */
 
+/* Give Expand its own margin outside the drawing and its scrollbar.
+   On static pages the button is absent and its column takes no space. */
+.docs-html-block {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+}
+
+.docs-html-expand {
+  grid-area: 1 / 2;
+  margin-inline-start: var(--ds-space-2);
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: var(--ds-control-height-md);
+  height: var(--ds-control-height-md);
+  padding: 0;
+  border: var(--ds-border-width-hairline) solid var(--docs-rule, var(--ds-color-border-default));
+  border-radius: var(--ds-radius-base);
+  background: var(--docs-page, var(--ds-color-surface-page));
+  color: var(--docs-ink, var(--ds-color-text-ink));
+  cursor: pointer;
+}
+
+.docs-html-expand > svg {
+  width: var(--ds-space-4);
+  height: var(--ds-space-4);
+}
+
+.docs-html-expand:hover {
+  background: var(--docs-hover, var(--ds-color-fill-hover));
+}
+
+.docs-html-expand:focus-visible {
+  outline: var(--ds-border-width-focus) solid var(--docs-focus-ring, var(--ds-color-focus-ring));
+  outline-offset: var(--ds-focus-ring-offset);
+}
+
+/* A hybrid device can have both a fine pointer and a touchscreen. */
+@media (hover: hover) and (pointer: fine) and (not (any-pointer: coarse)) {
+  .docs-html-block:not(:hover, :focus-within) > .docs-html-expand {
+    opacity: 0;
+  }
+}
+
+@media (any-pointer: coarse), (hover: none) {
+  .docs-html-expand {
+    width: var(--ds-space-12);
+    height: var(--ds-space-12);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .docs-html-expand {
+    transition: opacity var(--ds-motion-duration-base) var(--ds-motion-easing-decelerate);
+  }
+}
+
 /*
  * Inline code chips in prose stay whole. A chip that fits on one line moves
  * to the next line as one piece, so a path such as

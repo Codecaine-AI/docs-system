@@ -8,6 +8,8 @@ import { Fragment } from "../../../../../../docs-viewer/src/effect-ui/view";
 
 import { syntheticInteractiveCanvas } from "./synthetic-canvas";
 import { getCanvasBySrc, IS_STATIC } from "../../../data/api";
+import { diagramLabel } from "../../diagram";
+import "../../../../../../docs-viewer/src/styles/diagram.css";
 
 /**
  * Read-only standalone canvas embed, wired into DocBlockRenderer through the
@@ -173,6 +175,7 @@ export const RunCanvasViewer = Mount.makeStream(
           document.body.style.overflow = "hidden";
           motion.captureOrigin(source);
           motion.animateOpen(viewer);
+          viewer.querySelector<HTMLButtonElement>("header button")?.focus({ preventScroll: true });
           return previousOverflow;
         }),
         (previousOverflow) =>
@@ -212,18 +215,6 @@ const studioEditHref = (src: string | undefined, server: string | null): string 
     if (!IS_STATIC && server !== null) url.searchParams.set("server", server);
   }
   return url.toString();
-};
-
-// The viewer shows the block's title over the board's own. One object per
-// document and title, so the viewer's document prop keeps its identity until
-// either changes.
-const titled = new WeakMap<InteractiveCanvasDocument, { readonly title: string | undefined; readonly document: InteractiveCanvasDocument }>();
-const viewerDocumentOf = (board: InteractiveCanvasDocument, title: string | undefined): InteractiveCanvasDocument => {
-  const cached = titled.get(board);
-  if (cached && cached.title === title) return cached.document;
-  const next = title === undefined ? board : { ...board, title };
-  titled.set(board, { title, document: next });
-  return next;
 };
 
 const initialBoardDocument = (props: StandaloneCanvasEmbedProps): InteractiveCanvasDocument | null =>
@@ -274,10 +265,10 @@ export const CanvasEmbedBoardNoDeps = CanvasEmbedBoardDef.make({
       return h.section
         .attrs({ class: CARD_CLASS, "data-docs-block-type": "canvas", "data-source-id": id, "data-canvas-id": canvasId })
         .children(
-          h.div.attrs({ "data-docs-grip-anchor": "", class: "font-medium text-foreground" }).children(title ?? canvasId),
-          h.div.class("mt-1 text-muted-foreground").children(
-            `This block references central board "${canvasId}", which isn't stored in this docs repo — canvas embeds render from .canvas.json sidecars in the docs tree.`,
+          h.div.attrs({ "data-docs-grip-anchor": "", class: "font-medium text-foreground" }).children(
+            title?.trim() || "Canvas preview unavailable",
           ),
+          h.div.class("mt-1 text-muted-foreground").children("This board is in Canvas Studio. It has no local preview."),
           IS_STATIC
             ? null
             : h.a
@@ -311,8 +302,8 @@ export const CanvasEmbedBoardNoDeps = CanvasEmbedBoardDef.make({
         .children(detail);
     }
 
-    const viewerDocument = viewerDocumentOf(model.document, title);
-    const viewerTitle = viewerDocument.title ?? viewerDocument.id;
+    const viewerDocument = model.document;
+    const viewerTitle = diagramLabel("canvas", title, viewerDocument.title);
     const size = viewerDocument.size;
     const editHref = showEditAction ? studioEditHref(src, model.studioServer) : undefined;
     const editLink = (className: string) =>
@@ -354,7 +345,13 @@ export const CanvasEmbedBoardNoDeps = CanvasEmbedBoardDef.make({
       .children(canvasViewer(false));
 
     const preview = h.div
-      .attrs({ class: "group relative", "data-docs-block-type": "canvas", "data-source-id": id, "data-canvas-id": canvasId })
+      .attrs({
+        class: "docs-canvas-preview relative",
+        "data-docs-block-type": "canvas",
+        "data-source-id": id,
+        "data-canvas-id": canvasId,
+        "data-selectable": selectable ? "" : undefined,
+      })
       .children(
         selectable ? inlineViewer : null,
         selectable ? null : h.div.attrs({ inert: "", "aria-hidden": "true", class: "pointer-events-none" }).children(inlineViewer),
@@ -364,14 +361,14 @@ export const CanvasEmbedBoardNoDeps = CanvasEmbedBoardDef.make({
             .attrs({
               type: "button",
               "aria-label": `Open ${viewerTitle} in full-screen viewer`,
-              title: "Open full-screen viewer",
+              "aria-haspopup": "dialog",
               class: OVERLAY_CLASS,
             })
             .on("click", Msg.ClickedPreview()),
         h.div
           .attrs({
             "data-docs-grip-anchor": "",
-            class: "absolute right-2 top-6 z-raised flex items-center gap-2 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100",
+            class: "docs-canvas-actions z-raised flex items-center gap-2",
           })
           .children(
             showEditAction
@@ -380,9 +377,10 @@ export const CanvasEmbedBoardNoDeps = CanvasEmbedBoardDef.make({
             h.button
               .attrs({
                 type: "button",
-                "aria-label": "Open canvas viewer",
+                "aria-label": `Open canvas viewer for ${viewerTitle}`,
+                "aria-haspopup": "dialog",
                 title: "Open full-screen viewer",
-                class: "inline-flex h-8 w-8 items-center justify-center rounded border bg-background/90 text-foreground backdrop-blur-glass hover:bg-muted",
+                class: "inline-flex h-8 w-8 items-center justify-center rounded border bg-background/90 text-foreground backdrop-blur-glass hover:bg-muted [&>svg]:pointer-events-none",
               })
               .on("click", Msg.ClickedOpenViewer())
               .children(Maximize2Icon(h, { class: "h-4 w-4" })),
@@ -399,7 +397,7 @@ export const CanvasEmbedBoardNoDeps = CanvasEmbedBoardDef.make({
       : h.div
         .attrs({
           role: "dialog",
-          "aria-label": `${viewerTitle} canvas viewer`,
+          "aria-label": viewerTitle === "Canvas" ? "Canvas viewer" : `${viewerTitle} canvas viewer`,
           "data-docs-viewer": "",
           class: "fixed inset-[var(--docs-viewer-inset,0)] z-[100] flex flex-col bg-background text-[1rem] leading-ui text-foreground",
         })
@@ -414,10 +412,7 @@ export const CanvasEmbedBoardNoDeps = CanvasEmbedBoardDef.make({
         )
         .children(
           h.header.class("flex h-14 shrink-0 items-center justify-between gap-3 border-b bg-background px-4").children(
-            h.div.class("min-w-0").children(
-              h.div.class("text-ui-2xs font-medium uppercase tracking-micro text-muted-foreground").children("Canvas viewer"),
-              h.div.class("truncate text-ui-lg font-medium").children(viewerTitle),
-            ),
+            h.div.class("min-w-0 truncate text-ui-lg font-medium").children(viewerTitle),
             h.div.class("flex items-center gap-2").children(
               showEditAction
                 ? editLink("inline-flex h-9 items-center gap-2 rounded border px-3 text-ui-lg font-medium text-foreground! hover:bg-muted")

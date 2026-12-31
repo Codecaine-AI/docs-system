@@ -221,12 +221,12 @@ describe("descriptor helpers", () => {
 })
 
 describe("embed fallbacks", () => {
-  test("the unavailable cards name the embed and its src", async () => {
-    expect(await viewHtml((h) => CanvasEmbedUnavailable(h, { src: "a.canvas.json" }))).toContain(
-      "Interactive canvas (a.canvas.json) — no canvas renderer is wired into this viewer.",
-    )
+  test("the unavailable cards name the diagram without printing a source path", async () => {
+    const canvas = await viewHtml((h) => CanvasEmbedUnavailable(h, { src: "a.canvas.json" }))
+    expect(canvas).toContain("Canvas preview unavailable.")
+    expect(canvas).not.toContain("a.canvas.json")
     expect(await viewHtml((h) => SequenceEmbedUnavailable(h, { title: "Login" }))).toContain(
-      "Login — no sequence renderer is wired into this viewer.",
+      "Sequence preview unavailable for “Login”.",
     )
   })
 })

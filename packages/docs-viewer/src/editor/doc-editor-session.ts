@@ -811,7 +811,7 @@ export class DocEditorSession implements RegisteredEditor {
           // equals currentDoc anyway; any residual PM-attr id divergence
           // (rare) heals through delete+insert churn on later saves instead of
           // failing them.
-          const reconciled = applyOps(this.baseDoc, ops, makeBlockId);
+          const reconciled = applyOps(this.baseDoc, ops, makeBlockId, { storedProps: true });
           this.baseDoc = reconciled.ok ? reconciled.doc : currentDoc;
           this.lastSeededDoc = currentDoc;
         }

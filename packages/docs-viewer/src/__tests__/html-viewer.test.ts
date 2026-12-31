@@ -44,11 +44,19 @@ test("a titleless HTML frame and its expanded dialog have accessible names", asy
   expect(container.querySelector('[role="dialog"]')?.getAttribute("aria-label")).toBe("HTML content");
 });
 
-test("a drawing names its frame and dialog without a stored title", async () => {
-  const { container, click } = await renderBlock({ html: "<svg><title>Bus routes</title></svg>" });
-  expect(container.querySelector("iframe")?.title).toBe("Bus routes");
+test.each([
+  ["<svg><title>Bus &amp; rail &#x2192; North</title></svg>", "Bus & rail → North"],
+  ['<figure aria-label="Bus&nbsp; &#38; rail &quot;map&quot;"></figure>', 'Bus & rail "map"'],
+  ["<canvas aria-label='Map &amp;lt; &#x110000; &#55296;'></canvas>", "Map &lt; � �"],
+  ['<svg aria-label="&nbsp;"><title>River &lt;img src=x&gt;</title></svg>', "River <img src=x>"],
+  ["<h1>&#x1f68c; &amp; &#128646;</h1>", "🚌 & 🚆"],
+])("a drawing names its frame and dialog from text decoded once: %s", async (html, name) => {
+  const { container, click } = await renderBlock({ html });
+  expect(container.querySelector("iframe")?.title).toBe(name);
+  expect(container.textContent).toBe("");
   await click("Expand HTML content");
-  expect(container.querySelector('[role="dialog"]')?.getAttribute("aria-label")).toBe("Bus routes");
+  expect(container.querySelector('[role="dialog"]')?.getAttribute("aria-label")).toBe(name);
+  expect(container.querySelector("img")).toBeNull();
 });
 
 test("only the owning sandbox can resize the HTML preview", async () => {
@@ -70,6 +78,9 @@ test("expansion, zoom, and Escape reuse the iframe and restore focus", async () 
   const { container, button, click } = await renderBlock({ html: "<button>Counter</button>", title: "Counter", allowScripts: true });
   const frame = container.querySelector("iframe")!;
   const source = frame.getAttribute("srcdoc");
+  expect(frame.title).toBe("Counter");
+  expect(container.textContent).toBe("");
+  expect(container.querySelector("[data-media-tile], [data-media-title]")).toBeNull();
   const expand = button("Expand HTML content");
   expand.focus();
   await click("Expand HTML content");

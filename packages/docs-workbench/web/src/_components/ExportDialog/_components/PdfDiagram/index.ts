@@ -9,9 +9,8 @@ export const PDF_DIAGRAM_ATTRIBUTE = "data-pdf-diagram";
 
 export type PdfDiagramProps = { readonly title: string | undefined; readonly diagram: string };
 
-/** A print diagram: `<figure>[<figcaption>]<div class="pdf-diagram">` with the SVG filled in later. */
+/** Preserve the figure's name without adding another heading above the drawing. */
 export const PdfDiagram = <M,>(h: Html.H<M>, { title, diagram }: PdfDiagramProps) =>
-  h.figure.children(
-    title ? h.figcaption.children(title) : null,
+  h.figure.attrs({ "aria-label": title?.trim() || undefined }).children(
     h.div.class("pdf-diagram").attr(PDF_DIAGRAM_ATTRIBUTE, diagram),
   );

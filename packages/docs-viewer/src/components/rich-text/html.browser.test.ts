@@ -4,12 +4,15 @@
 // a scroll lock, zoom steps, Escape and the frame's Escape close it with focus
 // back on Expand and the inline scroll restored, and unmount leaves nothing.
 import { afterAll, beforeAll, expect, test } from "bun:test"
+import { readFileSync } from "node:fs"
 import { join } from "node:path"
 import { eventually, openBrowserCheck, type BrowserCheck } from "../../effect-ui/testing/browser-check"
 
 let check: BrowserCheck
 beforeAll(async () => {
-  check = await openBrowserCheck({ page: join(import.meta.dir, "__browser__/blocks.page.ts") })
+  const tokens = readFileSync(new URL(import.meta.resolve("@codecaine-ai/design-system/tokens.css")), "utf8")
+  const styles = readFileSync(join(import.meta.dir, "../../styles/rich-text.css"), "utf8")
+  check = await openBrowserCheck({ page: join(import.meta.dir, "__browser__/blocks.page.ts"), css: tokens + styles })
 }, 60_000)
 afterAll(() => check?.close())
 
@@ -32,8 +35,23 @@ test("the HTML block measures, expands, zooms and closes, and leaves nothing aft
   await area.evaluate((element) => (element.scrollTop = 300))
 
   const expand = page.getByRole("button", { name: "Expand HTML content" })
+  const opacity = () => expand.evaluate((button) => getComputedStyle(button).opacity)
+  await page.mouse.move(1000, 700)
+  await eventually(opacity, (value) => value === "0")
+  expect(await page.locator("figure").textContent()).toBe("")
+  expect(await frame.getAttribute("title")).toBe("Tall")
+  const inlineBox = (await area.boundingBox())!
+  await page.mouse.move(inlineBox.x + 10, inlineBox.y + 10)
+  await eventually(opacity, (value) => value === "1")
+  expect((await expand.boundingBox())!.x).toBeGreaterThanOrEqual(inlineBox.x + inlineBox.width)
+  expect(await area.boundingBox()).toEqual(inlineBox)
+  await page.mouse.move(1000, 700)
+  await eventually(opacity, (value) => value === "0")
+  await page.keyboard.press("Tab")
+  await eventually(opacity, (value) => value === "1")
+  expect(await expand.evaluate((button) => button === document.activeElement)).toBe(true)
   await frame.evaluate((element) => ((element as unknown as { __mark: string }).__mark = "same"))
-  await expand.click()
+  await page.keyboard.press("Enter")
   await eventually(() => dialog.getAttribute("role"), (role) => role === "dialog")
   expect(await dialog.evaluate((element) => (element as HTMLDialogElement).open)).toBe(true)
   expect(await dialog.getAttribute("data-docs-viewer")).toBe("")
@@ -43,8 +61,6 @@ test("the HTML block measures, expands, zooms and closes, and leaves nothing aft
   await eventually(() => level.textContent(), (text) => text === "100%")
   await page.getByRole("button", { name: "Zoom out" }).click()
   await eventually(() => level.textContent(), (text) => text === "80%")
-  await page.getByRole("button", { name: "Fit" }).click()
-  await eventually(() => level.textContent(), (text) => text !== "80%")
   // The iframe never moved or reloaded.
   expect(await frame.evaluate((element) => (element as unknown as { __mark?: string }).__mark)).toBe("same")
 
@@ -57,8 +73,11 @@ test("the HTML block measures, expands, zooms and closes, and leaves nothing aft
   await eventually(() => area.evaluate((element) => element.scrollTop), (top) => top === 300)
 
   // An Escape pressed inside the artifact closes it too, through the bridge.
-  await expand.click()
+  await page.keyboard.press("Space")
   await eventually(() => dialog.getAttribute("role"), (role) => role === "dialog")
+  await eventually(() => level.textContent(), (text) => text === "80%")
+  await page.getByRole("button", { name: "Fit" }).click()
+  await eventually(() => level.textContent(), (text) => text !== "80%")
   await frame.click()
   await page.keyboard.press("Escape")
   await eventually(() => dialog.getAttribute("role"), (role) => role === "group")
@@ -68,4 +87,31 @@ test("the HTML block measures, expands, zooms and closes, and leaves nothing aft
   // The restore window's timer has run out by now, or never started.
   expect(await eventually(() => call("counts"), (counts) => JSON.stringify(counts) === JSON.stringify(base))).toEqual(base)
   expect(check.errors).toEqual([])
+}, 30_000)
+
+test("touch readers can tap Expand in the margin on a narrow dark page without hovering", async () => {
+  const touch = await check.page.context().browser()!.newPage({ hasTouch: true, viewport: { width: 360, height: 640 } })
+  try {
+    await touch.goto(check.page.url())
+    // Let the desktop fixture's fixed-width column shrink to the touch viewport.
+    await touch.addStyleTag({ content: "#root > div { max-width: 100% }" })
+    await touch.evaluate(async () => {
+      document.documentElement.dataset.theme = "dark"
+      await (globalThis as unknown as { __t: { mount: (kind: string) => Promise<void> } }).__t.mount("html")
+    })
+    const expand = touch.getByRole("button", { name: "Expand HTML content" })
+    const area = touch.locator("[data-docs-html-area]")
+    const target = (await expand.boundingBox())!
+    const drawing = (await area.boundingBox())!
+    expect(await expand.evaluate((button) => getComputedStyle(button).opacity)).toBe("1")
+    expect(target.width).toBeGreaterThanOrEqual(44)
+    expect(target.height).toBeGreaterThanOrEqual(44)
+    expect(target.x).toBeGreaterThanOrEqual(drawing.x + drawing.width)
+    expect(target.x + target.width).toBeLessThanOrEqual(touch.viewportSize()!.width)
+    await expand.tap()
+    await touch.getByRole("button", { name: "Close HTML viewer" }).tap()
+    await eventually(() => expand.evaluate((button) => button === document.activeElement), Boolean)
+  } finally {
+    await touch.close()
+  }
 }, 30_000)

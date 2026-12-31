@@ -1,0 +1,54 @@
+/* A button in Workbench and a link on a published page. Both use the full drawing as the target. */
+.docs-diagram-expand,
+.docs-canvas-actions {
+  position: absolute;
+  top: var(--ds-space-2);
+  right: var(--ds-space-2);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.docs-diagram-expand {
+  display: grid;
+  place-items: center;
+  width: var(--ds-space-7);
+  height: var(--ds-space-7);
+  border: var(--ds-border-width-hairline) solid var(--docs-rule, var(--ds-light-color-border-default));
+  border-radius: var(--radius, var(--ds-radius-base));
+  background: var(--docs-page, var(--ds-light-color-surface-page));
+  color: var(--docs-ink, var(--ds-light-color-text-ink));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .docs-diagram-expand,
+  .docs-canvas-actions {
+    transition: opacity var(--ds-motion-duration-base) var(--ds-motion-easing-decelerate);
+  }
+}
+
+:is(.docs-sequence-preview-button, .docs-diagram-preview):is(:hover, :focus-visible) > .docs-diagram-expand,
+.docs-canvas-preview:is(:hover, :focus-within) > .docs-canvas-actions {
+  opacity: 1;
+}
+
+.docs-canvas-preview:is(:hover, :focus-within) > .docs-canvas-actions > * {
+  pointer-events: auto;
+}
+
+/* Leave every object in an annotation board available for selection, including the corner. */
+.docs-canvas-preview[data-selectable] {
+  padding-inline-end: calc(var(--ds-space-8) + var(--ds-space-2));
+}
+
+.docs-canvas-preview[data-selectable] > .docs-canvas-actions {
+  right: 0;
+  top: 0;
+}
+
+@media (hover: none) {
+  /* The board itself selects objects, so touch users need a separate visible target. */
+  .docs-canvas-preview[data-selectable] > .docs-canvas-actions {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}

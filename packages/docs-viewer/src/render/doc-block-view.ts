@@ -79,11 +79,11 @@ type H = Html.H<DocBlockRendererMessage>;
 export type DocBlockRendererHost = {
   /**
    * Draws a canvas embed. Omit it and a canvas block shows the neutral
-   * "Canvas embed unavailable" card. To report a selected canvas object, map
+   * "Canvas preview unavailable" card. To report a selected canvas object, map
    * the embed's event to `DocBlockRendererMessage.SelectedCanvasObject`.
    */
   renderCanvas?: ((h: H, embed: DocCanvasEmbed) => DocView<DocBlockRendererMessage>) | undefined;
-  /** Draws a sequence embed. Omit it and a sequence block shows the neutral "Sequence embed unavailable" card. */
+  /** Draws a sequence embed. Omit it and a sequence block shows the neutral "Sequence preview unavailable" card. */
   renderSequence?: ((h: H, embed: DocSequenceEmbed) => DocView<DocBlockRendererMessage>) | undefined;
   /** Resolves `image` and `video` block `src` props to a fetchable URL. Omit it to keep the raw `src`. */
   resolveAssetSrc?: ((src: string) => string) | undefined;

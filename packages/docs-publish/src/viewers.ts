@@ -5,6 +5,12 @@ void loadPublishedFonts();
 for (const host of document.querySelectorAll<HTMLElement>('[data-docs-diagram]')) {
   const preview = host.querySelector<HTMLAnchorElement>('.docs-diagram-preview')!;
   let opening = false;
+  // Links already handle Enter. Space opens the same viewer without scrolling the article.
+  preview.addEventListener('keydown', event => {
+    if (event.key !== ' ' || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    if (!event.repeat) preview.click();
+  });
   preview.addEventListener('click', async event => {
     if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     event.preventDefault();

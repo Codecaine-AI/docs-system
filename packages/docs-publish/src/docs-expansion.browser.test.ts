@@ -12,13 +12,14 @@ import { eventually, openBrowserCheck, type BrowserCheck } from '../../docs-view
 // The expansion rule as styles.css ships it, and the few layout rules the viewers need without the Tailwind build.
 const expansionRule = readFileSync(join(import.meta.dir, 'styles.css'), 'utf8').match(/^\[data-docs-expansion\][^\n]*$/m)?.[0] ?? '';
 const css = `${expansionRule}
+  ${readFileSync(new URL('../../docs-viewer/src/styles/diagram.css', import.meta.url), 'utf8')}
   .fixed { position: fixed; } .inset-\\[var\\(--docs-viewer-inset\\,0\\)\\] { inset: 0; }
   .flex { display: flex; } .flex-col { flex-direction: column; } .flex-1 { flex: 1 1 0%; } .min-h-0 { min-height: 0; }
   .relative { position: relative; } .absolute { position: absolute; } .inset-0 { inset: 0; }
   .docs-sequence-dialog { position: fixed; inset: 0; margin: 0; width: auto; height: auto; }`;
 const body = `<article>
-  <figure data-docs-diagram="canvas"><a id="canvas-preview" class="docs-diagram-preview" href="#canvas"><img alt="Published canvas" width="10" height="10"></a></figure>
-  <figure data-docs-diagram="sequence"><a id="sequence-preview" class="docs-diagram-preview" href="#sequence"><img alt="Published sequence" width="10" height="10"></a></figure>
+  <figure data-docs-diagram="canvas" data-title="Sheet"><a id="canvas-preview" class="docs-diagram-preview" href="#canvas" aria-label="Enlarge Sheet"><img alt="Sheet" width="10" height="10"><span class="docs-diagram-expand" aria-hidden="true"></span></a></figure>
+  <figure data-docs-diagram="sequence" data-title="Login"><a id="sequence-preview" class="docs-diagram-preview" href="#sequence" aria-label="Enlarge Login"><img alt="Login" width="10" height="10"><span class="docs-diagram-expand" aria-hidden="true"></span></a></figure>
   <button id="image-preview" type="button" data-docs-image-expand="" data-src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" data-alt="A photo" data-title="Photo">photo</button>
 </article>`;
 
@@ -83,5 +84,30 @@ test('openImage shows the image viewer for the published button and removes it o
   await eventually(() => page.getByRole('dialog').count(), (count) => count === 0);
   expect(await call('activeId')).toBe('image-preview');
   expect(await eventually(() => call<Counts>('counts'), (counts) => counts.timers === base.timers)).toEqual(base);
+  expect(check.errors).toEqual([]);
+}, 60_000);
+
+test('published diagram links open with Enter and Space and regain focus on Escape', async () => {
+  const { page, call } = check;
+  await call('bindDiagramLinks');
+  await page.mouse.move(0, 0);
+  await page.keyboard.press('Tab');
+  for (const [kind, title] of [['canvas', 'Sheet'], ['sequence', 'Login']]) {
+    const link = page.getByRole('link', { name: `Enlarge ${title}` });
+    const hint = link.locator('.docs-diagram-expand');
+    await link.focus();
+    expect(await hint.evaluate(element => getComputedStyle(element).opacity)).toBe('1');
+    for (const key of ['Enter', 'Space']) {
+      await link.press(key);
+      const dialog = page.getByRole('dialog', { name: `${title} ${kind} viewer` });
+      await eventually(() => dialog.isVisible(), Boolean);
+      await page.keyboard.press('Escape');
+      await eventually(() => call<number>('holders'), count => count === 0);
+      expect(await call('activeId')).toBe(`${kind}-preview`);
+      expect(new URL(page.url()).hash).toBe('');
+    }
+    await link.blur();
+    expect(await hint.evaluate(element => getComputedStyle(element).opacity)).toBe('0');
+  }
   expect(check.errors).toEqual([]);
 }, 60_000);

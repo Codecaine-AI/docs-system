@@ -15,8 +15,7 @@ const VIEWERS: Array<{ embed: string; open: string; dialog: string; zoom: (dialo
   },
   {
     embed: "canvas",
-    // The hover toolbar covers the preview's center; its button opens the viewer.
-    open: "Open canvas viewer",
+    open: "Open One state, two readers in full-screen viewer",
     dialog: "One state, two readers canvas viewer",
     zoom: (dialog) => dialog.getByRole("button", { name: /^Zoom level/ }),
     fit: "Fit canvas",
@@ -34,7 +33,8 @@ for (const viewer of VIEWERS) {
   // Stays async: a Playwright test callback; Playwright is the runner.
   test(`opens the ${viewer.embed} embed full screen, zooms, fits, and closes with Escape`, async ({ page }) => {
     await page.goto("/#/40-embeds");
-    await page.getByRole("main").getByRole("button", { name: viewer.open }).first().click();
+    const trigger = page.getByRole("main").getByRole("button", { name: viewer.open }).first();
+    await trigger.click();
 
     const dialog = page.getByRole("dialog", { name: viewer.dialog });
     await expect(dialog).toBeVisible();
@@ -50,5 +50,68 @@ for (const viewer of VIEWERS) {
 
     await page.keyboard.press("Escape");
     await expect(page.getByRole("dialog")).toHaveCount(0);
+    if (viewer.embed !== "image") await expect(trigger).toBeFocused();
   });
 }
+
+const diagrams = VIEWERS.filter(({ embed }) => embed === "canvas" || embed === "sequence");
+
+for (const { embed, open, dialog } of diagrams) {
+  test(`the ${embed} corner appears on hover and keyboard focus and returns focus after Close`, async ({ page }) => {
+    await page.goto("/#/40-embeds");
+    const preview = page.getByRole("main").locator(`.docs-${embed}-preview`);
+    const trigger = preview.getByRole("button", { name: open, exact: true });
+    const hint = preview.locator(embed === "sequence" ? ".docs-sequence-expand" : ".docs-canvas-actions");
+    await expect(hint).toHaveCSS("opacity", "0");
+    await expect(hint).toHaveCSS("position", "absolute");
+    await expect(preview).not.toContainText("View larger");
+    if (embed === "sequence") {
+      await expect(preview).not.toContainText("Login flow");
+      await expect(preview).toContainText("Login page");
+      await expect(preview).toContainText("Database server");
+    } else {
+      await expect(preview).toContainText("Direct manipulation");
+      await expect(preview).toContainText("Both renders must read correctly");
+    }
+    await trigger.hover();
+    await expect(hint).toHaveCSS("opacity", "1");
+    if (embed === "canvas") {
+      const corner = hint.getByRole("button", { name: "Open canvas viewer for One state, two readers" });
+      await corner.click();
+      await expect(page.getByRole("dialog", { name: dialog })).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expect(corner).toBeFocused();
+      await corner.blur();
+    }
+    await page.mouse.move(0, 0);
+    await expect(hint).toHaveCSS("opacity", "0");
+    await page.locator("html").evaluate(root => root.setAttribute("data-theme", "dark"));
+    await page.keyboard.press("Tab");
+    await trigger.focus();
+    await expect(hint).toHaveCSS("opacity", "1");
+    for (const key of ["Enter", "Space"]) {
+      await trigger.press(key);
+      const viewer = page.getByRole("dialog", { name: dialog });
+      await expect(viewer).toBeVisible();
+      await viewer.getByRole("button", { name: `Close ${embed} viewer` }).click();
+      await expect(viewer).toHaveCount(0);
+      await expect(trigger).toBeFocused();
+    }
+  });
+}
+
+test.describe("touch diagram previews", () => {
+  test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
+  test("a single tap opens each diagram and Escape restores focus", async ({ page }) => {
+    await page.goto("/#/40-embeds");
+    for (const { open, dialog } of diagrams) {
+      const trigger = page.getByRole("main").getByRole("button", { name: open, exact: true });
+      await trigger.tap();
+      const viewer = page.getByRole("dialog", { name: dialog });
+      await expect(viewer).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expect(viewer).toHaveCount(0);
+      await expect(trigger).toBeFocused();
+    }
+  });
+});

@@ -149,9 +149,11 @@ describe("PDF print document", () => {
     const diagrams = Array.from(html.querySelectorAll("figure .pdf-diagram > svg"));
     expect(diagrams).toHaveLength(2);
     expect(html.querySelector("figure img")).toBeNull();
-    // The print markup is main's: the article, its title, captioned figures, and no render markers left.
+    // The figure name stays accessible without a second heading over the sidecar drawing.
     expect(html.querySelector("body > article.pdf-document > h1")?.textContent).toBe("Guide");
-    expect(Array.from(html.querySelectorAll("figure > figcaption"), caption => caption.textContent)).toEqual(["first", "second"]);
+    expect(html.querySelector("figure > figcaption")).toBeNull();
+    expect(Array.from(html.querySelectorAll("figure"), figure => figure.getAttribute("aria-label"))).toEqual(["first", "second"]);
+    expect(diagrams[0]?.textContent).toContain("sign in");
     expect(html.querySelector("[data-pdf-diagram]")).toBeNull();
     const comments = html.createTreeWalker(html.body, NodeFilter.SHOW_COMMENT);
     expect(comments.nextNode()).toBeNull();

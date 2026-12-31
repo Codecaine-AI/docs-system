@@ -14,6 +14,8 @@ import { ExternalLinkIcon, Maximize2Icon, XIcon } from "../../../../../../docs-v
 import { Fragment } from "../../../../../../docs-viewer/src/effect-ui/view";
 
 import { getSequenceBySrc, IS_STATIC } from "../../../data/api";
+import { diagramLabel, sequenceDrawing } from "../../diagram";
+import "../../../../../../docs-viewer/src/styles/diagram.css";
 import "./styles.css";
 
 /**
@@ -196,20 +198,16 @@ const IsolatePreviewPresses = Mount.makeStream(
 
 const STUDIO_ORIGIN = typeof __SEQUENCE_STUDIO_URL__ !== "undefined" ? __SEQUENCE_STUDIO_URL__ : "http://localhost:3998";
 
-// The viewer shows the block's title over the diagram's own, sized by the
-// layout with the text metrics of now. One object per document, title and
-// metrics version, so the diagrams re-render only when one changes.
+// Both drawings share the same document. A font change only invalidates its measurements.
 type Framed = { readonly document: SequenceDocument; readonly width: number; readonly height: number };
-const framed = new WeakMap<SequenceDocument, { readonly title: string | undefined; readonly version: number; readonly value: Framed }>();
-const framedOf = (diagram: SequenceDocument, title: string | undefined, version: number): Framed => {
+const framed = new WeakMap<SequenceDocument, { readonly version: number; readonly value: Framed }>();
+const framedOf = (diagram: SequenceDocument, version: number): Framed => {
   const cached = framed.get(diagram);
-  if (cached && cached.title === title && cached.version === version) return cached.value;
-  const titled = cached && cached.title === title
-    ? cached.value.document
-    : title === undefined ? diagram : { ...diagram, title };
-  const { width, height } = layoutSequence(titled);
-  const value = { document: titled, width, height };
-  framed.set(diagram, { title, version, value });
+  if (cached?.version === version) return cached.value;
+  const document = cached?.value.document ?? sequenceDrawing(diagram);
+  const { width, height } = layoutSequence(document);
+  const value = { document, width, height };
+  framed.set(diagram, { version, value });
   return value;
 };
 
@@ -282,10 +280,7 @@ export const SequenceEmbedDiagramNoDeps = SequenceEmbedDiagramDef.make({
           "data-sequence-id": sequenceId,
         })
         .children(
-          h.div.class("min-w-0").children(
-            h.div.class("text-ui-2xs font-medium uppercase tracking-micro text-muted-foreground").children("Sequence diagram"),
-            h.div.class("truncate font-medium").children(title ?? sequenceId),
-          ),
+          h.div.class("min-w-0 truncate font-medium").children(title?.trim() || "Sequence preview unavailable"),
           IS_STATIC
             ? null
             : h.a
@@ -325,8 +320,8 @@ export const SequenceEmbedDiagramNoDeps = SequenceEmbedDiagramDef.make({
         .children(detail);
     }
 
-    const frame = framedOf(model.document, title, model.metricsVersion);
-    const viewerTitle = frame.document.title ?? "Sequence diagram";
+    const frame = framedOf(model.document, model.metricsVersion);
+    const viewerTitle = diagramLabel("sequence", title, model.document.title);
 
     const preview = h.section
       .attrs({ class: "not-prose my-4 docs-sequence-preview", "data-docs-block-type": "sequence", "data-source-id": id })
@@ -335,13 +330,15 @@ export const SequenceEmbedDiagramNoDeps = SequenceEmbedDiagramDef.make({
           .attrs({
             type: "button",
             class: "docs-sequence-preview-button",
+            "aria-haspopup": "dialog",
             "aria-label": `Open ${viewerTitle} in full-screen viewer`,
           })
           .on("click", Msg.ClickedPreview())
           .onMount(IsolatePreviewPresses())
           .children(
             SequenceDiagram(h, { key: "preview", props: { document: frame.document } }),
-            h.span.class("docs-sequence-expand").children(Maximize2Icon(h, { size: 14 }), " View larger"),
+            h.span.attrs({ class: "docs-diagram-expand docs-sequence-expand", "aria-hidden": "true" })
+              .children(Maximize2Icon(h, { size: "1em" })),
           ),
       );
 
@@ -359,7 +356,7 @@ export const SequenceEmbedDiagramNoDeps = SequenceEmbedDiagramDef.make({
             .attrs({
               class: "docs-sequence-dialog not-prose bg-background text-foreground text-[1rem] leading-ui",
               "data-docs-viewer": "",
-              "aria-label": `${viewerTitle} sequence viewer`,
+              "aria-label": viewerTitle === "Sequence diagram" ? "Sequence diagram viewer" : `${viewerTitle} sequence viewer`,
             })
             .style({ transformOrigin: "top left" })
             .on("close", Msg.ClosedDialog())

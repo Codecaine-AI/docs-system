@@ -10,12 +10,7 @@ export type ImageGridItem = { src: string; heading?: string; alt?: string; capti
 export type ImageGridProps = { images: ImageGridItem[]; columns?: "auto" | number | undefined };
 export const DocImageGrid = atomBlockNode("docImageGrid");
 
-/**
- * Ordered image comparisons. CSS handles wrapping; each image opens the
- * full-screen viewer. Each item is a small media panel (image-grid.css) whose
- * head is the item heading (no tile: one per item would only repeat), the
- * image fills its body, and the caption sits below the panel.
- */
+/** Ordered comparisons with plain headings and captions outside each image frame. */
 export const ImageGrid = <M>(
   h: Html.H<M>,
   { images, columns = "auto", resolveAssetSrc }: ImageGridProps & { resolveAssetSrc?: ((src: string) => string) | undefined },
@@ -26,10 +21,8 @@ export const ImageGrid = <M>(
     .children(
       images.map((image, index) =>
         h.figure.key(String(index)).class("docs-image-grid-item").children(
+          image.heading ? h.div.class("docs-image-grid-heading").children(image.heading) : null,
           h.div.class(`docs-image-grid-panel ${MEDIA_PANEL_CLASS}`).children(
-            image.heading
-              ? h.div.class("docs-image-grid-head").children(h.span.class("docs-image-grid-heading").children(image.heading))
-              : null,
             ExpandableImage(h, {
               key: String(index),
               props: {

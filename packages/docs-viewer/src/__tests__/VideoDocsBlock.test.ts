@@ -81,8 +81,10 @@ describe("VideoBlock — provider urls (link card, player on request)", () => {
       expect(html).toContain('rel="noopener noreferrer"');
       expect(html).toContain("Docs walkthrough");
       expect(html).toContain(">Watch<");
-      // The head names the provider; the full URL stays readable on the card.
-      expect(html).toContain(">youtube<");
+      expect(html).toContain('aria-label="Watch Docs walkthrough (youtube.com/watch?v=dQw4w9WgXcQ)"');
+      expect(html).not.toContain(">youtube<");
+      expect(html).not.toContain("data-media-tile");
+      expect(html).not.toContain("data-media-title");
       expect(html).toContain('title="https://www.youtube.com/watch?v=dQw4w9WgXcQ"');
     }],
     ["url wins over src when both are set", async () => {
@@ -107,10 +109,11 @@ describe("VideoBlock — provider urls (link card, player on request)", () => {
       // The raw url stays visible on the card.
       expect(html).toContain("https://example.com/talks/demo.mp4");
     }],
-    ["falls back to the block label as the title and names the host", async () => {
+    ["shows the URL once without a type label or host badge", async () => {
       const html = await renderVideo({ url: "https://www.example.com/demo" });
-      expect(html).toContain(">Video<");
-      expect(html).toContain(">example.com<");
+      expect(html).not.toContain(">Video<");
+      expect(html).not.toContain(">example.com<");
+      expect(html).toContain(">example.com/demo<");
     }],
   ])("%s", (_title: string, run: () => void | Promise<void>) => run());
 
@@ -201,7 +204,7 @@ describe("VideoBlock — framing", () => {
     const native = await renderVideo({ src: "./assets/videos/demo.mp4", caption: "A recording." });
     expect(native).toContain('aria-label="A recording."');
     expect(native).toMatch(/<figcaption[^>]*>A recording\.<\/figcaption><\/figure>$/);
-    // The head names the file.
-    expect(native).toContain(">demo.mp4<");
+    expect(native).not.toContain(">demo.mp4<");
+    expect(native).not.toContain("data-media-title");
   });
 });

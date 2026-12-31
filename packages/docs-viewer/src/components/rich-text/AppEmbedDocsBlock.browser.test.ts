@@ -43,7 +43,11 @@ test("one live app per window, reloads on a host change, and nothing left after 
   expect(await call("appListeners", "graph")).toBe(0)
   expect(await call("appListeners", "board")).toBe(1)
 
-  await embed("second").getByRole("button", { name: "Stop" }).click()
+  const open = embed("second").getByRole("link", { name: "Open in new window" })
+  await open.focus()
+  await page.keyboard.press("Tab")
+  expect(await embed("second").getByRole("button", { name: "Stop" }).evaluate((button) => button === document.activeElement)).toBe(true)
+  await page.keyboard.press("Space")
   await eventually(() => state("second"), (value) => value === "idle")
   expect(await call("appListeners", "board")).toBe(0)
 
@@ -54,4 +58,20 @@ test("one live app per window, reloads on a host change, and nothing left after 
   await eventually(() => call<{ fibers: number }>("counts"), (counts) => counts.fibers === 0)
   expect(await call("counts")).toEqual(base)
   expect(check.errors).toEqual([])
+}, 30_000)
+
+test("touch can start an app, reach Open without hover and stop it", async () => {
+  const page = await check.page.context().browser()!.newPage({ hasTouch: true, viewport: { width: 360, height: 640 } })
+  try {
+    await page.goto(check.page.url())
+    await page.evaluate(() => (globalThis as unknown as { __t: { mount: (name: string) => Promise<void> } }).__t.mount("app"))
+    const panel = page.locator('[data-source-id="first"]')
+    await panel.getByRole("button", { name: "Start First" }).tap()
+    const open = panel.getByRole("link", { name: "Open in new window" })
+    await open.tap({ trial: true })
+    await panel.getByRole("button", { name: "Stop" }).tap()
+    await eventually(() => panel.getAttribute("data-app-embed-state"), (state) => state === "idle")
+  } finally {
+    await page.close()
+  }
 }, 30_000)

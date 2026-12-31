@@ -23,6 +23,9 @@ describe("image-only grid", () => {
     expect(html.match(/<img /g)).toHaveLength(6);
     expect(html).toContain('src="/published/5.png"');
     expect(html).toContain('alt="Image variant 0"');
+    expect(html).not.toContain('class="docs-image-grid-head"');
+    expect(html).toContain('class="docs-image-grid-heading">Variant 0<');
+    expect(html.match(/docs-image-expand-hint/g)).toHaveLength(6);
     expect(html.indexOf('>Variant 0<')).toBeLessThan(html.indexOf('<img'));
     expect(html.indexOf('>Result 0<')).toBeGreaterThan(html.indexOf('<img'));
     expect(html).not.toContain('download');
