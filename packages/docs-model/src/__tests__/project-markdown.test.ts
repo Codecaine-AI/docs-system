@@ -72,10 +72,19 @@ describe("projectToMarkdown — the sample fixture", () => {
     expect(markdown).toContain("*A bundled asset image (D30).*");
   });
 
+  it("lists HTML source without a generated or retired heading", () => {
+    for (const props of [{ html: "<b>Ready</b>" }, { html: "<b>Ready</b>", title: "Old", caption: "Unused" }]) {
+      const doc = docWith({ h: block("h", { type: "html", props }) }, ["h"]);
+      const text = projectToMarkdown(doc);
+      expect(text).toContain("> **HTML**\n\n```html-embed\n<b>Ready</b>\n```");
+      expect(text).not.toContain("Old");
+    }
+  });
+
   it.each([
     ["projects a video as a labeled blockquote, greppable on '> **Video'", () => {
       expect(markdown).toContain(
-        "> **Video: Docs walkthrough** — https://www.youtube.com/watch?v=dQw4w9WgXcQ — An external video (YouTube).",
+        "> **Video** — https://www.youtube.com/watch?v=dQw4w9WgXcQ — An external video (YouTube).",
       );
       expect(markdown.match(/^> \*\*Video/m)).not.toBeNull();
     }],
@@ -103,7 +112,7 @@ describe("projectToMarkdown — the sample fixture", () => {
         { v: block("v", { type: "video", props: { title: "Missing target" } }) },
         ["v"],
       );
-      expect(projectToMarkdown(doc)).toContain("> **Video: Missing target**");
+      expect(projectToMarkdown(doc)).toContain("> **Video**");
     }],
   ])("%s", (_title: string, run: () => void | Promise<void>) => run());
 

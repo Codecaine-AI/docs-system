@@ -1,5 +1,6 @@
 import type { DocBlockDescriptor } from "../../render/block-registry";
 import { WIDE_LEFT_BLOCK_LAYOUT } from "../../render/block-layout";
+import { CanvasEmbedUnavailable } from "../../render/embed-unavailable";
 import { STRUCTURAL_OPS, blockAttrs, stringProp } from "../../render/descriptor-helpers";
 
 export const descriptors: DocBlockDescriptor[] = [
@@ -21,11 +22,7 @@ export const descriptors: DocBlockDescriptor[] = [
       const embed =
         (canvasId || src) && ctx.renderCanvas
           ? ctx.renderCanvas(h, { id: block.id, canvasId, src, view, title })
-          : h.div
-            .class(
-              "rounded-[var(--radius)] border border-dashed border-[color:var(--docs-canvas-border,var(--border))] bg-muted/30 p-3 text-[length:var(--ds-font-size-ui-xs)] text-muted-foreground",
-            )
-            .children(canvasId || src ? `Canvas embed: ${canvasId ?? src}` : "Canvas block is missing a canvasId or src.");
+          : CanvasEmbedUnavailable(h, { title });
       return h.div
         .key(block.id)
         .attrs({

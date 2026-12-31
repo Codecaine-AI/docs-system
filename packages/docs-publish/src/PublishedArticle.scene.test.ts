@@ -38,6 +38,8 @@ describe('PublishedArticle chart', () => {
       };
       const { html } = yield* HtmlServer.renderToHtml(PublishedArticle, { document: chart, bundlePath: 'post', host: {} }, { budget: 0 });
       const page = new DOMParser().parseFromString(html, 'text/html');
+      expect(page.querySelectorAll('[data-chart-plot][data-visual-surface]')).toHaveLength(2);
+      expect(page.querySelectorAll('[data-visual-surface]')).toHaveLength(2);
       const marks = Array.from(page.querySelectorAll('.docs-chart-mark'));
       // Two layouts, two series, two categories.
       expect(marks.length).toBe(8);

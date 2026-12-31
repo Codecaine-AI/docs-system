@@ -1,3 +1,4 @@
+import { decodeEntities } from "../../lib/decode-entities";
 import type { Html } from "@effect/ui/html";
 import type { DocNode } from "../../effect-ui/view";
 
@@ -13,19 +14,6 @@ const VOID = new Set(["wbr"]);
 
 const TOKEN = /<(\/?)([a-zA-Z][a-zA-Z0-9]*)((?:\s+[^\s"'=<>/]+(?:="[^"]*")?)*)\s*\/?>/g;
 const ATTR = /([^\s"'=<>/]+)(?:="([^"]*)")?/g;
-const ENTITY = /&(#x[0-9a-fA-F]+|#[0-9]+|amp|lt|gt|quot|apos);/g;
-
-const NAMED: Readonly<Record<string, string>> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" };
-
-/** The text of an HTML text run, with its entities decoded. */
-const decodeEntities = (text: string): string =>
-  text.includes("&")
-    ? text.replace(ENTITY, (whole, name: string) => {
-      if (name.startsWith("#x")) return String.fromCodePoint(Number.parseInt(name.slice(2), 16));
-      if (name.startsWith("#")) return String.fromCodePoint(Number.parseInt(name.slice(1), 10));
-      return NAMED[name] ?? whole;
-    })
-    : text;
 
 type Frame<M> = { readonly tag: string; readonly attrs: Record<string, string>; readonly children: Array<DocNode<M>> };
 

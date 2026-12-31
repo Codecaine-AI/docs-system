@@ -75,6 +75,69 @@ describe("doc.json write gate (validateDocDocument before persist)", () => {
     return ((await res.json()) as { doc_hash: string }).doc_hash;
   }
 
+  test.each(["html", "video"])("editor undo restores only saved %s metadata after autosave", async (blockType) => {
+    const props = blockType === "html"
+      ? { html: "<p>Diagram</p>", title: "Legacy", caption: "Keep me" }
+      : { src: "./assets/videos/demo.mp4", title: "Legacy" };
+    const file = join(docsRoot, "guide", "doc.json");
+    const visual = { id: "v", type: blockType, props, children: [] };
+    await writeFile(file, JSON.stringify({
+      ...GUIDE_DOC,
+      blocks: { ...GUIDE_DOC.blocks, root: { ...GUIDE_DOC.blocks.root, children: ["h1", "v"] }, v: visual },
+    }));
+    const save = async (...ops: unknown[]) => postJson("/api/ops", {
+      path: "guide", expected_hash: await docHash("guide"), ops,
+    });
+    const insert = { type: "insertBlock", blockType, props, parentId: "root", blockId: "v", index: 1 };
+    expect((await save({ type: "deleteBlock", blockId: "v" })).status).toBe(200);
+    expect((await save({ ...insert, blockId: "new" })).status).toBe(400);
+    expect((await save({ ...insert, props: { ...props, title: "Forged" } })).status).toBe(400);
+    expect((await save({ ...insert, props: { ...props, stray: true } })).status).toBe(400);
+    expect((await save(insert)).status).toBe(200);
+    const text = [{ insert: "After Undo" }];
+    expect((await save({ type: "updateBlock", blockId: "h1", text })).status).toBe(200);
+    const { blocks } = JSON.parse(await readFile(file, "utf8"));
+    expect(blocks.v.props).toEqual(props);
+    expect(blocks.h1.text).toEqual(text);
+  });
+
+  test("new visuals save beside legacy media and undo restores the original properties", async () => {
+    const drawing = { html: "<p>Drawing</p>", title: "Original drawing", caption: "Unique note" };
+    const clip = { url: "https://vimeo.com/76979871", title: "Original clip" };
+    const file = join(docsRoot, "guide", "doc.json");
+    const original = {
+      ...GUIDE_DOC,
+      blocks: {
+        ...GUIDE_DOC.blocks,
+        root: { ...GUIDE_DOC.blocks.root, children: ["h1", "drawing", "clip"] },
+        drawing: { id: "drawing", type: "html", props: drawing, children: [] },
+        clip: { id: "clip", type: "video", props: clip, children: [] },
+      },
+    };
+    await writeFile(file, JSON.stringify(original));
+    const saved = await postJson("/api/ops", {
+      path: "guide",
+      expected_hash: await docHash("guide"),
+      ops: [
+        { type: "updateBlock", blockId: "drawing", props: { height: 360 } },
+        { type: "updateBlock", blockId: "clip", props: { caption: "Watch the cursor" } },
+        { type: "insertBlock", blockId: "newHTML", parentId: "root", index: 3, blockType: "html", props: { html: drawing.html } },
+        { type: "insertBlock", blockId: "newVideo", parentId: "root", index: 4, blockType: "video", props: { url: clip.url } },
+      ],
+    });
+    expect(saved.status).toBe(200);
+    const { patch_id } = await saved.json() as { patch_id: string };
+    const reopened = await get("/api/bundle?path=guide");
+    expect(reopened.status).toBe(200);
+    const { doc } = await reopened.json() as { doc: { blocks: Record<string, { props: unknown }> } };
+    expect(doc.blocks.drawing?.props).toEqual({ ...drawing, height: 360 });
+    expect(doc.blocks.clip?.props).toEqual({ ...clip, caption: "Watch the cursor" });
+    expect(doc.blocks.newHTML?.props).toEqual({ html: drawing.html });
+    expect(doc.blocks.newVideo?.props).toEqual({ url: clip.url });
+    expect((await postJson("/api/undo", { patch_id })).status).toBe(200);
+    expect(JSON.parse(await readFile(file, "utf8")).blocks).toEqual(original.blocks);
+  });
+
   test.each([
     ["POST /api/ops 422s the incident's corrupt reference span and leaves doc.json byte-unchanged", async () => {
       const hash = await docHash("guide");

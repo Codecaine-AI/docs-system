@@ -1,5 +1,5 @@
 // The browser check of the image viewer (image-viewer.ts) in Chromium: the image
-// block's two triggers and the grid's images open the non-modal viewer, it
+// block's picture button and the grid's images open the non-modal viewer, it
 // fits the image, the wheel zooms toward the cursor, a drag pans, the keys
 // pan and zoom, Escape closes it through the motion with focus back on the
 // trigger that opened it, and unmount leaves nothing behind.
@@ -29,9 +29,14 @@ test("the viewer opens, pans and zooms, closes back to its trigger, and leaves n
   const transform = () => image.evaluate((element) => (element as HTMLElement).style.transform)
   const activeLabel = () => page.evaluate(() => document.activeElement?.getAttribute("aria-label") ?? null)
 
-  // The head's Expand opens it; the viewer takes the image's natural size and fits it.
-  const head = page.locator("[data-media-head] button[data-docs-image-expand]")
-  await head.click()
+  const preview = page.locator("figure[data-block-id='image'] button[data-docs-image-expand]")
+  const hint = preview.locator(".docs-image-expand-hint")
+  const opacity = () => hint.evaluate((element) => getComputedStyle(element).opacity)
+  await page.mouse.move(1000, 700)
+  await eventually(opacity, (value) => value === "0")
+  await preview.hover()
+  await eventually(opacity, (value) => value === "1")
+  await preview.locator("img").click()
   await eventually(() => viewer.count(), (count) => count === 1)
   expect(await viewer.evaluate((element) => (element as HTMLDialogElement).open)).toBe(true)
   expect(await viewer.getAttribute("aria-label")).toBe("Blue box image viewer")
@@ -67,26 +72,33 @@ test("the viewer opens, pans and zooms, closes back to its trigger, and leaves n
   await page.keyboard.press("ArrowLeft")
   await eventually(transform, (value) => value !== zoomed)
 
-  // Escape closes it through the motion, and focus goes back to the head's Expand.
+  // Escape closes it through the motion, and focus goes back to the picture.
   await page.keyboard.press("Escape")
   await eventually(() => viewer.count(), (count) => count === 0)
   expect(await activeLabel()).toBe("Open Blue box in full-screen viewer")
-  expect(await page.evaluate(() => document.activeElement?.closest("[data-media-head]") !== null)).toBe(true)
+  expect(await preview.evaluate((element) => document.activeElement === element)).toBe(true)
   expect(await call<{ bodyOverflow: string }>("counts").then((counts) => counts.bodyOverflow)).toBe("")
 
-  // The image itself opens it too, and the Close button returns focus to the image.
-  await page.locator("figure[data-block-id='image'] button.docs-image-expand-trigger").click()
+  // The native picture button supports both keyboard activation keys.
+  await page.mouse.move(1000, 700)
+  await page.keyboard.press("Shift+Tab")
+  await page.keyboard.press("Tab")
+  await eventually(opacity, (value) => value === "1")
+  await page.keyboard.press("Enter")
   await eventually(() => viewer.count(), (count) => count === 1)
   await viewer.getByRole("button", { name: "Close image viewer" }).click()
   await eventually(() => viewer.count(), (count) => count === 0)
   expect(await page.evaluate(() => document.activeElement?.classList.contains("docs-image-expand-trigger"))).toBe(true)
 
   // A grid image opens its own viewer.
-  await page.locator(".docs-image-grid button.docs-image-expand-trigger").nth(1).click()
+  const gridPreview = page.locator(".docs-image-grid button.docs-image-expand-trigger").nth(1)
+  await gridPreview.press("Space")
   await eventually(() => viewer.count(), (count) => count === 1)
   expect(await viewer.getAttribute("aria-label")).toBe("Green image viewer")
   await page.keyboard.press("Escape")
   await eventually(() => viewer.count(), (count) => count === 0)
+
+  expect(await gridPreview.evaluate((element) => document.activeElement === element)).toBe(true)
 
   await call("unmount")
   await eventually(() => call<{ fibers: number }>("counts"), (counts) => counts.fibers === 0)

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { readFileSync, mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { isAgentMutationEnvelope, isDocsCheckEnvelope } from "@codecaine-ai/docs-model";
@@ -227,7 +227,7 @@ describe("cp15 · Media Block Checks (image, image-grid, video, app-embed) and A
       const advisory = (checked.structuredContent?.advisory as Array<{ check: string }>).map((i) => i.check);
       expect(advisory).toContain("media.image-alt-generic");
       expect(advisory).toContain("media.image-grid-label-missing");
-      expect(advisory).toContain("media.video-title-missing");
+      expect(advisory).not.toContain("media.video-title-missing");
       expect(advisory).toContain("media.app-embed-title-missing");
     } finally {
       await service.close();
@@ -258,8 +258,10 @@ describe("cp15 · Media Block Checks (image, image-grid, video, app-embed) and A
         title: "Legacy Media Page",
         root: "root",
         blocks: {
-          root: { id: "root", type: "paragraph", props: {}, children: ["p1", "img1"] },
+          root: { id: "root", type: "paragraph", props: {}, children: ["p1", "img1", "mock", "clip"] },
           p1: { id: "p1", type: "paragraph", props: {}, text: [{ insert: "Original paragraph." }], children: [] },
+          mock: { id: "mock", type: "html", props: { html: "<p>Ready</p>", title: "Old mock", caption: "Old note" }, children: [] },
+          clip: { id: "clip", type: "video", props: { url: "https://example.com/v.mp4", title: "Old clip" }, children: [] },
           img1: {
             id: "img1",
             type: "image",
@@ -283,6 +285,12 @@ describe("cp15 · Media Block Checks (image, image-grid, video, app-embed) and A
       const taskId = String(begin.structuredContent!.task_id);
       const read = await service.call(workspace, "docs_read", { project: projectId, path: "10-legacy" });
 
+      const markdown = String(read.structuredContent!.markdown);
+      expect(markdown).toContain("```html-embed");
+      expect(markdown).toContain("<p>Ready</p>");
+      expect(markdown).toContain("https://example.com/v.mp4");
+      for (const label of ["Old mock", "Old note", "Old clip"]) expect(markdown).not.toContain(label);
+
       const edit = await service.call(workspace, "docs_write_text", {
         project: projectId,
         path: "10-legacy",
@@ -292,6 +300,9 @@ describe("cp15 · Media Block Checks (image, image-grid, video, app-embed) and A
         task_id: taskId,
       });
       expect(edit.structuredContent?.ok).toBe(true);
+      const saved = JSON.parse(readFileSync(join(docsDir, "10-legacy/doc.json"), "utf8"));
+      expect(saved.blocks.mock.props).toMatchObject({ title: "Old mock", caption: "Old note" });
+      expect(saved.blocks.clip.props.title).toBe("Old clip");
 
       const checked = await service.call(workspace, "docs_check", {
         project: projectId,

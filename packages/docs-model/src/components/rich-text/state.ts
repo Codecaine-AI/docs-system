@@ -76,7 +76,6 @@ export const VideoState = Type.Object(
   {
     src: Type.Optional(Type.String()),
     url: Type.Optional(Type.String()),
-    title: Type.Optional(Type.String()),
     caption: Type.Optional(Type.String()),
   },
   { additionalProperties: false },
@@ -85,10 +84,20 @@ export const VideoState = Type.Object(
 /** Self-contained HTML only. Browser sandbox and CSP are enforced by the viewer. */
 const HtmlState = Type.Object({
   html: Type.String({ maxLength: 1048576 }),
-  title: Type.String(),
-  caption: Type.Optional(Type.String({ description: "Legacy metadata, retained for compatibility and not rendered. Put captions inside html." })),
   height: Type.Optional(Type.Integer({ minimum: 120, maximum: 2000 })),
   allowScripts: Type.Optional(Type.Boolean()),
+}, { additionalProperties: false });
+
+// Saved pages can carry these strings even after an unrelated edit.
+export const StoredVideoState = Type.Object({
+  ...VideoState.properties,
+  title: Type.Optional(Type.String()),
+}, { additionalProperties: false });
+
+const StoredHtmlState = Type.Object({
+  ...HtmlState.properties,
+  title: Type.Optional(Type.String()),
+  caption: Type.Optional(Type.String()),
 }, { additionalProperties: false });
 
 /** Default and bounds of an app embed's frame height, in px. */
@@ -119,7 +128,7 @@ export const RICH_TEXT_STATES: Partial<Record<DocBlockType, BlockStateDefinition
   divider: { schema: DividerState, carriesText: false },
   image: { schema: ImageState, carriesText: false },
   "image-grid": { schema: ImageGridState, carriesText: false },
-  video: { schema: VideoState, carriesText: false },
-  html: { schema: HtmlState, carriesText: false },
+  video: { schema: VideoState, storedSchema: StoredVideoState, carriesText: false },
+  html: { schema: HtmlState, storedSchema: StoredHtmlState, carriesText: false },
   "app-embed": { schema: AppEmbedState, carriesText: false },
 };

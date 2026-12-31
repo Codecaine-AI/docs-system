@@ -24,8 +24,6 @@ export const ImageExpandTrigger = <M>(
     readonly class?: string | undefined;
     readonly loading?: string | undefined;
     readonly decoding?: string | undefined;
-    /** Overlay the corner expand glyph. Off when the host draws its own control. */
-    readonly hint: boolean;
     readonly onOpen: M;
   },
 ) =>
@@ -42,15 +40,14 @@ export const ImageExpandTrigger = <M>(
     .on("click", options.onOpen)
     .children(
       h.img.attrs({
+        "data-visual-surface": "",
         src: options.src,
         alt: options.alt,
         class: options.class,
         loading: options.loading,
         decoding: options.decoding,
       }),
-      options.hint
-        ? h.span.attrs({ class: "docs-image-expand-hint", "aria-hidden": "true" }).children(Maximize2Icon(h, { size: 14 }))
-        : null,
+      h.span.attrs({ class: "docs-image-expand-hint", "aria-hidden": "true" }).children(Maximize2Icon(h, { size: 14 })),
     );
 
 // ---------------------------------------------------------------------------
@@ -86,14 +83,10 @@ const ElementProp = Schema.declare((value: unknown): value is HTMLElement =>
   typeof HTMLElement !== "undefined" && value instanceof HTMLElement
 );
 
-/** Whose focus the viewer returns on close: the preview it grew from, or the panel head's Expand button. */
-const ReturnFocus = Schema.Literals(["source", "header"]);
-
 const ImageViewerOverlayProps = Schema.Struct({
   src: Schema.String,
   alt: Schema.String,
   title: Schema.String,
-  returnFocus: ReturnFocus,
 });
 const ImageViewerDialogProps = Schema.Struct({
   ...ImageViewerOverlayProps.fields,
@@ -142,13 +135,10 @@ const Msg = ImageViewerDialogMessage;
  */
 const RunImageViewer = Mount.makeStream(
   "RunImageViewer",
-  { args: { closing: Schema.Boolean, returnFocus: ReturnFocus, expansionSource: Schema.optional(ElementProp) } },
+  { args: { closing: Schema.Boolean, expansionSource: Schema.optional(ElementProp) } },
   (dialog: HTMLDialogElement, args, changes) =>
     Stream.callback<ImageViewerDialogMessage>(Effect.fnUntraced(function*(queue) {
       const source = args.expansionSource;
-      const returnTo = args.returnFocus === "header"
-        ? source?.closest("figure")?.querySelector<HTMLElement>("[data-media-head] [data-docs-image-expand]") ?? source
-        : source;
       const motion = makeViewerMotion();
       yield* Effect.acquireRelease(
         Effect.sync(() => {
@@ -166,7 +156,7 @@ const RunImageViewer = Mount.makeStream(
             motion.cancel();
             dialog.close();
             document.body.style.overflow = previousOverflow;
-            returnTo?.focus();
+            source?.focus();
           }),
       );
       yield* Stream.runForEach(changes, ({ closing }) =>
@@ -361,7 +351,7 @@ export const ImageViewerDialog = Html.component({
     ),
   ],
   view: (h, model) => {
-    const { src, alt, title, returnFocus, expansionSource } = h.props;
+    const { src, alt, title, expansionSource } = h.props;
     const { view, image } = model;
     const zoomPercent = Math.round((view.zoom / view.fit) * 100);
     const canZoomIn = view.zoom < maxZoom(view) - ZOOM_EPSILON;
@@ -374,7 +364,7 @@ export const ImageViewerDialog = Html.component({
       })
       .style({ transformOrigin: "top left" })
       .on("close", Msg.ClosedDialog())
-      .onMount(RunImageViewer({ closing: model.closing, returnFocus, expansionSource }))
+      .onMount(RunImageViewer({ closing: model.closing, expansionSource }))
       .children(
         h.header.class("flex shrink-0 flex-wrap items-center justify-between gap-3 border-b p-3").children(
           h.div.class("min-w-0 flex-1 truncate font-medium").children(title),
@@ -410,7 +400,7 @@ export const ImageViewerDialog = Html.component({
           .onMount(TrackPanZoom())
           .children(
             h.img
-              .attrs({ class: "docs-image-expanded", src, alt, draggable: "false" })
+              .attrs({ "data-visual-surface": "", class: "docs-image-expanded", src, alt, draggable: "false" })
               .style({
                 width: image.width ? `${image.width}px` : undefined,
                 height: image.height ? `${image.height}px` : undefined,
@@ -466,8 +456,6 @@ const ExpandableImageProps = Schema.Struct({
   class: Schema.optional(Schema.String),
   loading: Schema.optional(Schema.Literals(["lazy", "eager"])),
   decoding: Schema.optional(Schema.Literals(["async", "auto", "sync"])),
-  /** Overlay the corner expand glyph (default). */
-  hint: Schema.optional(Schema.Boolean),
 });
 type ExpandableImageProps = typeof ExpandableImageProps.Type;
 
@@ -499,11 +487,10 @@ export const ExpandableImage = Html.component({
         class: h.props.class,
         loading: h.props.loading,
         decoding: h.props.decoding,
-        hint: h.props.hint ?? true,
         onOpen: ExpandableImageMessage.ClickedPreview(),
       }),
       open
-        ? ImageViewerOverlay(h, { src, alt, title: label, returnFocus: "source" }, ExpandableImageMessage.ClosedViewer())
+        ? ImageViewerOverlay(h, { src, alt, title: label }, ExpandableImageMessage.ClosedViewer())
         : null,
     ] } });
   },
@@ -520,6 +507,6 @@ export const openImageViewer = (expansionSource: HTMLElement): void => {
   const scope = Scope.makeUnsafe("sequential");
   const close = () => Effect.runFork(Scope.close(scope, Exit.void));
   Effect.runFork(
-    mountImageViewer({ src, alt, title, returnFocus: "source", expansionSource }, () => queueMicrotask(close)).pipe(Scope.provide(scope)),
+    mountImageViewer({ src, alt, title, expansionSource }, () => queueMicrotask(close)).pipe(Scope.provide(scope)),
   );
 };

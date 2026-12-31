@@ -169,6 +169,14 @@ export function collectRegistryIssues(bundles: readonly ComponentBundle[]): stri
         issues,
         true,
       );
+      if (state.storedSchema) {
+        collectClosedObjectIssues(
+          state.storedSchema,
+          `Component "${bundleName}" state "${type}" stored schema`,
+          issues,
+          true,
+        );
+      }
     }
 
     for (const action of bundle.actions) {

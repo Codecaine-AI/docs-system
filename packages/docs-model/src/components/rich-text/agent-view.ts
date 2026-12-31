@@ -38,12 +38,9 @@ function projectVideo(block: DocBlock): string {
   // External url wins over the bundle-relative src when both are present —
   // same precedence the video block's render surface applies.
   const target = stringProp(block, "url") ?? stringProp(block, "src");
-  const title = stringProp(block, "title");
   const caption = stringProp(block, "caption");
 
-  let head = "**Video";
-  if (title) head += `: ${title}`;
-  head += "**";
+  let head = "**Video**";
   if (target) head += ` — ${target}`;
   if (caption) head += ` — ${caption}`;
   return blockquotePrefix(head);
@@ -93,7 +90,7 @@ export const richTextAgentView: ComponentBundle["agentView"] = (block, ctx) => {
       return projectImage(block);
     case "html": {
       const html = stringProp(block, "html") ?? "";
-      return `> **HTML: ${stringProp(block, "title") ?? "HTML content"}**\n\n${fencedBlock("html-embed", html)}`;
+      return `> **HTML**\n\n${fencedBlock("html-embed", html)}`;
     }
     case "video":
       return projectVideo(block);

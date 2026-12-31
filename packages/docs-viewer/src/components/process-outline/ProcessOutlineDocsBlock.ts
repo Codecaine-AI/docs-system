@@ -424,7 +424,7 @@ export const ProcessOutlineDocsBlock = <M>(
     .children(
       h.div.class("docs-process-outline").attr("data-fam", "flow").children(
         steps.length > 0
-          ? h.div.class("docs-process-outline__flow").attr("data-process-outline-flow", "true").children(Nodes(h, steps, "root", [], edit))
+          ? h.div.class("docs-process-outline__flow").attrs({ "data-process-outline-flow": "true", "data-visual-surface": "" }).children(Nodes(h, steps, "root", [], edit))
           : edit?.renderEmpty?.(h) ??
             h.div
               .class("docs-process-outline__empty")

@@ -65,7 +65,6 @@ describe("cp10 · HTML Block Gate and Card", () => {
         index: 1,
         type: "html",
         props: {
-          title: "",
           html: `<img src="https://cdn.example.com/pic.png" /><script>console.log(1)</script>`,
         },
         task_id: taskId,
@@ -74,7 +73,7 @@ describe("cp10 · HTML Block Gate and Card", () => {
       expect(isAgentMutationEnvelope(badInsert.structuredContent)).toBe(true);
       expect(badInsert.structuredContent?.ok).toBe(false);
       const checks = (badInsert.structuredContent?.issues as Array<{ check: string }>).map((i) => i.check);
-      expect(checks).toContain("html.empty");
+      expect(checks).not.toContain("html.empty");
       expect(checks).toContain("html.external-resource");
       expect(checks).toContain("html.script-flag");
       expect(
@@ -82,6 +81,16 @@ describe("cp10 · HTML Block Gate and Card", () => {
       ).toBe(true);
       const blockId = String(badInsert.structuredContent!.blockId);
       hash = String(badInsert.structuredContent!.hash);
+
+      const empty = await service.call(workspace, "docs_apply_ops", {
+        project: projectId,
+        path: "10-html",
+        expected_hash: hash,
+        task_id: taskId,
+        ops: [{ type: "updateBlock", blockId, props: { html: " " } }],
+      });
+      expect(empty.structuredContent?.issues).toContainEqual(expect.objectContaining({ check: "html.empty" }));
+      hash = String(empty.structuredContent!.hash);
 
       // Fix gated issues with a self-contained >350-word HTML block: write passes (ok: true), html.text-heavy stays advisory.
       const fixed = await service.call(workspace, "docs_apply_ops", {
@@ -94,7 +103,6 @@ describe("cp10 · HTML Block Gate and Card", () => {
             type: "updateBlock",
             blockId,
             props: {
-              title: "Self-Contained Mockup",
               allowScripts: true,
               html: `<div style="padding:12px;color:#fff">${Array(360).fill("word").join(" ")}</div><script>window.__ok = true;</script>`,
             },

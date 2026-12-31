@@ -9,6 +9,7 @@ import { resolve, sep, posix } from 'node:path';
 import { createHash } from 'node:crypto';
 import { Cause, Data, Effect } from 'effect';
 import type { DocBlockRendererHost } from '../../docs-viewer/src/render/DocBlockRenderer';
+import { diagramLabel, sequenceDrawing } from '../../docs-workbench/web/src/shared/diagram';
 import { projectToMarkdown } from '../../docs-model/src/project-markdown';
 import { validateDocDocument, type DocDocument } from '../../docs-model/src/doc-schema';
 import { useHarfBuzz } from '@codecaine-ai/text-measure/headless';
@@ -82,10 +83,14 @@ const renderPost = Effect.fnUntraced(function* (root: string, post: PostInput, d
     const canvas = kind === 'canvas' ? validateInteractiveCanvasDocument(sidecar) : undefined;
     if (canvas ? !canvas.ok : !validateSequenceDocument(sidecar).ok) { fail(invalid(`Invalid ${kind}: ${src}`)); return null; }
     diagrams = true;
-    const label: string = title ?? sidecar.title ?? `${kind} diagram`;
-    const rendered = canvas?.ok
-      ? renderDocumentToSvg(canvas.document ?? sidecar, {fit:'content', ...(view ? {sectionId:view} : {}), padding:24})
-      : {...layoutSequence(sidecar as SequenceDocument), svg:renderSequenceSvgString({...(sidecar as SequenceDocument),title:label})};
+    const label = diagramLabel(kind, title, sidecar.title);
+    let rendered;
+    if (canvas?.ok) {
+      rendered = renderDocumentToSvg(canvas.document, {fit:'frame', ...(view ? {sectionId:view} : {}), padding:24});
+    } else {
+      const drawing = sequenceDrawing(sidecar as SequenceDocument);
+      rendered = {...layoutSequence(drawing), svg:renderSequenceSvgString(drawing)};
+    }
     const svgBytes = Buffer.from(embedDiagramFonts(rendered.svg));
     const filename = `${createHash('sha256').update(svgBytes).digest('hex').slice(0,16)}-${kind}.svg`;
     const url = `${basePath}assets/${filename}`;

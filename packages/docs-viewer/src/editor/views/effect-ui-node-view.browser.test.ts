@@ -263,7 +263,8 @@ describe("an Effect UI node view in a plain editor", () => {
     expect(json.type).toBe("effectCallout")
     expect(json.content?.map((p) => p.content?.[0]?.text)).toEqual(["body text", "second"])
     expect((await call<Selection>("selection")).type).toBe("TextSelection")
-    await page.keyboard.press("Shift+Home")
+    // On macOS Shift+Home selects to the start of the document.
+    await page.keyboard.press(process.platform === "darwin" ? "Shift+Meta+ArrowLeft" : "Shift+Home")
     await eventually(() => call<string>("selectedText"), (text) => text === "second")
 
     // Undo inside the body.

@@ -115,22 +115,13 @@ export const htmlEmptyRule: LintRule = {
   docsPath: DOCS_PATH,
   severity: "warning",
   enforcement: [],
-  applicability: "Each HTML block's props.title and props.html.",
+  applicability: "Each HTML block's props.html.",
   exclusions: [],
-  suggestion: "Provide a descriptive title and non-empty self-contained HTML markup.",
+  suggestion: "Provide non-empty self-contained HTML markup.",
   check({ blocks }) {
     const matches: RuleMatch[] = [];
     for (const block of htmlBlocks(blocks)) {
-      const title = typeof block.props.title === "string" ? block.props.title.trim() : "";
       const html = typeof block.props.html === "string" ? block.props.html.trim() : "";
-      if (!title) {
-        matches.push({
-          blockId: block.id,
-          field: "props.title",
-          evidence: "empty title",
-          message: "HTML block has an empty title. Set props.title to describe what the graphic shows.",
-        });
-      }
       if (!html) {
         matches.push({
           blockId: block.id,

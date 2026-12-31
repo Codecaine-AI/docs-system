@@ -149,9 +149,12 @@ describe("PDF print document", () => {
     const diagrams = Array.from(html.querySelectorAll("figure .pdf-diagram > svg"));
     expect(diagrams).toHaveLength(2);
     expect(html.querySelector("figure img")).toBeNull();
-    // The print markup is main's: the article, its title, captioned figures, and no render markers left.
+    // The figure name stays accessible without a second heading over the sidecar drawing.
     expect(html.querySelector("body > article.pdf-document > h1")?.textContent).toBe("Guide");
-    expect(Array.from(html.querySelectorAll("figure > figcaption"), caption => caption.textContent)).toEqual(["first", "second"]);
+    expect(html.querySelector("figure > figcaption")).toBeNull();
+    expect(Array.from(html.querySelectorAll("figure"), figure => figure.getAttribute("aria-label"))).toEqual(["first", "second"]);
+    expect(diagrams[0]?.textContent).toContain("sign in");
+    expect(diagrams[0]?.textContent).not.toContain("Login flow");
     expect(html.querySelector("[data-pdf-diagram]")).toBeNull();
     const comments = html.createTreeWalker(html.body, NodeFilter.SHOW_COMMENT);
     expect(comments.nextNode()).toBeNull();
@@ -163,6 +166,25 @@ describe("PDF print document", () => {
       expect(references.length).toBeGreaterThan(0);
       for (const reference of references) expect(own.has(reference)).toBe(true);
     }
+  });
+
+  test("a canvas view prints its section label once inside the drawing", async () => {
+    const canvas = await Bun.file(new URL("../../../../../e2e/fixtures/corpus/40-embeds/assets/canvases/interaction-surfaces.canvas.json", import.meta.url)).json();
+    const props = { src: "./assets/canvases/interaction-surfaces.canvas.json", view: "one-state-two-readers" };
+    serve({ guide: page({ board: { id: "board", type: "canvas", props, children: [] } }) }, async () => Response.json({ canvas }));
+    const html = new DOMParser().parseFromString(await buildPdfHtml("guide", createPrintContext()), "text/html");
+    const figure = html.querySelector("figure")!;
+    expect(figure.getAttribute("aria-label")).toBe("One state, two readers");
+    expect(figure.querySelector("figcaption")).toBeNull();
+    expect(figure.querySelector(".pdf-diagram svg")?.textContent?.match(/ONE STATE, TWO READERS/g)).toHaveLength(1);
+  });
+
+  test("a sequence without a block title keeps its sidecar name off the drawing", async () => {
+    const block = sequenceBlock("first", "a.sequence.json");
+    serve({ guide: page({ first: { ...block, props: { src: block.props.src } } }) });
+    const html = new DOMParser().parseFromString(await buildPdfHtml("guide", createPrintContext()), "text/html");
+    expect(html.querySelector("figure")?.getAttribute("aria-label")).toBe("Login flow");
+    expect(html.querySelector(".pdf-diagram svg")?.textContent).not.toContain("Login flow");
   });
 
   test("embeds the font files each page renders, fetching each file once", async () => {

@@ -85,7 +85,7 @@ const embed = (container: HTMLElement, id: string) =>
   container.querySelector(`[data-docs-block-type="app-embed"][data-source-id="${id}"]`) as HTMLElement;
 
 /**
- * Before Start: the layer over the body that holds the title, view, Start group.
+ * Before Start: the layer over the body that holds the title and Start group.
  * happy-dom has no layout, so placement is read from the layer's utilities: a
  * column anchored at the body's top (not centred), one large section gap down,
  * centred across. Returns the group.
@@ -97,7 +97,7 @@ function startGroupNearTop(block: HTMLElement): HTMLElement {
   expect(classes).toEqual(expect.arrayContaining(["absolute", "inset-0", "flex-col", "justify-start", "items-center", "pt-[var(--ds-space-12)]"]));
   expect(classes).not.toContain("justify-center");
   const group = layer.firstElementChild as HTMLElement;
-  expect([...group.children].map((child) => child.textContent)).toEqual(["Map", "map", "Start"]);
+  expect([...group.children].map((child) => child.textContent)).toEqual(["Map", "Start"]);
   return group;
 }
 
@@ -137,13 +137,13 @@ describe("app-embed state", () => {
 });
 
 describe("AppEmbedBlock", () => {
-  it("shows the quiet unavailable state with title, app, and view when there is no host or resolve returns null", async () => {
+  it("shows the quiet unavailable state with the name alone when there is no host or resolve returns null", async () => {
     const { container, rerender } = await renderBlocks({ id: "a", app: "graph", view: "map", title: "Knowledge map" });
     const block = embed(container, "a");
     expect(block.getAttribute("data-app-embed-state")).toBe("unavailable");
     expect(block.textContent).toContain("App not available here");
     expect(block.textContent).toContain("Knowledge map");
-    expect(block.textContent).toContain("graph · map");
+    expect(block.textContent).not.toContain("graph · map");
     expect(container.querySelector("iframe")).toBeNull();
     expect(buttonNamed(container, /start/i)).toBeUndefined();
 
@@ -167,7 +167,15 @@ describe("AppEmbedBlock", () => {
     expect(embed(mounted.container, "app").textContent).toContain("App not available here");
   });
 
-  it("shows the poster with the title, view, and one Start near its top, then mounts the sandboxed iframe with Stop and Open in new window", async () => {
+  it("uses the app id as the name when the poster has no title", async () => {
+    const { host } = fakeHost();
+    const { container } = await renderBlocks({ id: "a", app: "graph", view: "map", host });
+    expect(embed(container, "a").textContent).toBe("graphStart");
+    await click(buttonNamed(container, "Start graph"));
+    expect(container.querySelector("iframe")?.title).toBe("graph");
+  });
+
+  it("shows the poster with the title and one Start near its top, then mounts the sandboxed iframe with Stop and Open in new window", async () => {
     const { host } = fakeHost();
     const { container } = await renderBlocks(
       { id: "a", app: "graph", view: "map", params: "q=1", title: "Map", height: 300, poster: "/assets/map.png", host },
@@ -178,11 +186,13 @@ describe("AppEmbedBlock", () => {
     // Start is the panel's only control before it runs, in a group layered over the poster on a readable card.
     expect(tabStops(embed(container, "a"))).toEqual(["Start Map"]);
     const group = startGroupNearTop(embed(container, "a"));
+    expect(embed(container, "a").textContent).toBe("MapStart");
     expect(group.parentElement!.previousElementSibling).toBe(poster);
     expect(hasBacking(group)).toBe(true);
 
     await click(buttonNamed(container, "Start Map"));
     // Live: the head's Open and Stop come before the app's frame.
+    expect(embed(container, "a").textContent).toBe("Open in new windowStop");
     expect(tabStops(embed(container, "a"))).toEqual(["Open in new window", "Stop", "Map"]);
     const frame = container.querySelector("iframe")!;
     expect(frame.getAttribute("src")).toBe("https://apps.test/graph/map?q=1");
@@ -200,13 +210,13 @@ describe("AppEmbedBlock", () => {
     expect(container.querySelector("img")).not.toBeNull();
   });
 
-  it("keeps the full height without a poster but puts the title, the view, and Start near the top, and clamps the height", async () => {
+  it("keeps the full height without a poster but puts the title and Start near the top, and clamps the height", async () => {
     const { host } = fakeHost();
     const { container } = await renderBlocks({ id: "a", app: "graph", view: "map", title: "Map", height: 5000, host });
     expect(container.querySelector("img")).toBeNull();
     const body = embed(container, "a").lastElementChild as HTMLElement;
     expect(body.style.height).toBe("2000px");
-    // The stack reads title, view, Start from the top of the body, not its middle or foot.
+    // The stack reads title and Start from the top of the body, not its middle or foot.
     const group = startGroupNearTop(embed(container, "a"));
     expect(group.contains(buttonNamed(container, "Start Map")!)).toBe(true);
     expect(hasBacking(group)).toBe(false);
@@ -330,12 +340,17 @@ describe("app-embed editor node view", () => {
       { appEmbeds: host, resolveAssetSrc: (src) => `/api/asset?path=${src}` },
     );
     expect(container.querySelector("img")!.getAttribute("src")).toBe("/api/asset?path=./assets/images/map.png");
+    expect(container.querySelector("img[data-visual-surface]")).not.toBeNull();
+    expect(container.querySelectorAll("[data-visual-surface]")).toHaveLength(1);
     await click(buttonNamed(container, "Start Map"));
     expect(container.querySelector("iframe")!.getAttribute("src")).toBe("https://apps.test/graph/");
+    expect(container.querySelector("iframe[data-visual-surface]")).not.toBeNull();
+    expect(container.querySelectorAll("[data-visual-surface]")).toHaveLength(1);
   });
 
   it("shows the unavailable state when the editor host has no resolver", async () => {
     const container = await mountNode({ app: "graph", view: "map" });
     expect(embed(container, "app").textContent).toContain("App not available here");
+    expect(container.querySelector("[data-visual-surface]")).toBeNull();
   });
 });

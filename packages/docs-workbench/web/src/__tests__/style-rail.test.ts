@@ -3247,7 +3247,7 @@ describe("style rail sequence tokens", () => {
     for (const label of [
       "Border",
       "Background",
-      "Expand label",
+      "Expand icon",
       "Diagram background",
       "Diagram text",
       "Diagram lines",
@@ -3259,7 +3259,7 @@ describe("style rail sequence tokens", () => {
       "Corner radius",
       "Padding",
       "Max preview height",
-      "Expand label size",
+      "Expand icon size",
     ]) {
       // "Background" is also a nav entry, so a label may match more than once.
       expect(screen.getAllByText(label).length).toBeGreaterThan(0);

@@ -26,12 +26,12 @@ describe("HtmlEditorNodeView", () => {
         .expect(Locator.attr("data-doc-node", "docHtml")).toHaveAttribute("data-doc-lane", "wide");
     })));
 
-  test("scene: the panel gets the block's props, with a default title for a block that has none", () =>
+  test("scene: the panel gets the block's props, without inventing a title", () =>
     run(Effect.gen(function*() {
       const s = yield* Scene.make(HtmlEditorNodeView, props({ html: "<p>Hi</p>", height: 300, allowScripts: true }));
       // The wrapper's one child is the HtmlBlock component, a leaf of the scene: its props are what it gets.
       expect(s.root.children?.map((child) => child.props)).toEqual([
-        { html: "<p>Hi</p>", title: "HTML content", height: 300, allowScripts: true },
+        { html: "<p>Hi</p>", height: 300, allowScripts: true },
       ]);
     })));
 });

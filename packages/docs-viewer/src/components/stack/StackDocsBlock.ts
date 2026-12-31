@@ -220,5 +220,5 @@ export const StackBlock = <M>(h: Html.H<M>, { nodes, boundaries }: StackProps) =
         );
       }),
     );
-  return h.div.attrs({ "data-stack": "", "data-fam": "flow" }).children(h.el("style").children(STACK_STYLE), renderList(nodes));
+  return h.div.attrs({ "data-stack": "", "data-visual-surface": nodes.length ? "" : undefined, "data-fam": "flow" }).children(h.el("style").children(STACK_STYLE), renderList(nodes));
 };

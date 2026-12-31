@@ -68,6 +68,16 @@ function paragraph(inline: JSONContent[]): JSONContent {
   return { type: "docParagraph", attrs: { blockId: "p1", blockProps: {} }, content: [wrapper(inline)] };
 }
 
+it("imports legacy visual blocks with only current authoring props", () => {
+  const html = { html: "<p>Map</p>", height: 320, allowScripts: true };
+  const video = { src: "demo.mp4", caption: "Demo" };
+  const pasted = roundTrip([
+    { type: "docHtml", attrs: { blockProps: { ...html, title: "Map", caption: "Old" } } },
+    { type: "docVideo", attrs: { blockProps: { ...video, title: "Old" } } },
+  ]);
+  expect(pasted.content?.map(node => node.attrs?.blockProps)).toEqual([html, video]);
+});
+
 describe("clipboard HTML: list markers", () => {
   it("serializes empty CSS-driven markers and the matching ordered/bullet item attribute", () => {
     const unordered = serialize([

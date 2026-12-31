@@ -37,6 +37,7 @@ test("Start runs the resolved app in the editor, Stop ends it, and no host shows
   await call("dropAppHost")
   await eventually(() => panel.getAttribute("data-app-embed-state"), (state) => state === "unavailable")
   await hasText(panel.locator("span").first(), "App not available here")
-  expect(await panel.textContent()).toContain("graph · map")
+  expect(await panel.textContent()).not.toContain("graph · map")
+  expect(await panel.textContent()).toContain("Map")
   expect(check.errors).toEqual([])
 }, 30_000)

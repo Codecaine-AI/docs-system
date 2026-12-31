@@ -267,12 +267,16 @@ const ELEMENTS: Array<{ label: string; read: string; edit: string; tokens: strin
     ],
   },
   {
-    // The figure is the media panel: margin plus the frame knobs.
     label: "image figure",
     read: 'figure[data-block-id="image"]',
     edit: 'figure[data-block-id="image"]',
+    tokens: ["var(--docs-image-margin,24px)"],
+  },
+  {
+    label: "image frame",
+    read: 'figure[data-block-id="image"] .docs-media-panel',
+    edit: 'figure[data-block-id="image"] .docs-media-panel',
     tokens: [
-      "var(--docs-image-margin,24px)",
       "var(--docs-image-border,#e6e5e3)",
       "var(--docs-image-border-width,1px)",
       "var(--docs-image-radius,var(--radius,2px))",

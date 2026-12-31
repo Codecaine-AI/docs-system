@@ -7,7 +7,7 @@ import { ImageViewerDialog, ImageViewerDialogMessage as Msg } from "./image-view
 
 const run = <A>(effect: Effect.Effect<A, never, Scope.Scope>) => Effect.runPromise(Effect.scoped(effect));
 
-const props = { src: "/a.png", alt: "A", title: "A", returnFocus: "source" as const };
+const props = { src: "/a.png", alt: "A", title: "A" };
 
 describe("ImageViewerDialog", () => {
   test("story: the view fits the image until the reader zooms, then a resize keeps the zoom and Fit frames it again", () =>

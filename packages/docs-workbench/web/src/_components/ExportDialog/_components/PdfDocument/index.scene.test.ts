@@ -25,7 +25,8 @@ test("scene: the article titled from the path, with a diagram holder per embed k
   expect(article.className.startsWith("pdf-document docs-markdown")).toBe(true);
   expect(article.querySelector(":scope > h1")!.textContent).toBe("20-page");
   const figures = Array.from(article.querySelectorAll("figure:has(.pdf-diagram)"));
-  expect(figures.map((figure) => figure.querySelector("figcaption")?.textContent ?? null)).toEqual(["Map", null]);
+  expect(figures.map((figure) => figure.getAttribute("aria-label"))).toEqual(["Map", null]);
+  expect(article.querySelector("figure:has(.pdf-diagram) > figcaption")).toBeNull();
   expect(Array.from(article.querySelectorAll(".pdf-diagram"), (holder) => holder.getAttribute(PDF_DIAGRAM_ATTRIBUTE))).toEqual([
     "10-guide/20-page/assets/canvases/a.canvas.json:intro",
     "10-guide/20-page/assets/sequences/b.sequence.json:",

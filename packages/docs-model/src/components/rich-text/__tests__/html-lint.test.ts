@@ -19,7 +19,6 @@ function docWithHtml(props: Record<string, unknown>): DocDocument {
 describe("html block lint rules (cp10)", () => {
   test("self-contained HTML (anchors, SVG xmlns, data URIs, comments, data-src, pre text, JSON script) passes cleanly", () => {
     const doc = docWithHtml({
-      title: "Interactive Panel Mockup",
       allowScripts: true,
       html: `
         <!-- <img src="https://ignored.example.com/x.png" /><script>ignored()</script> -->
@@ -39,7 +38,6 @@ describe("html block lint rules (cp10)", () => {
 
     // Non-executing JSON script without allowScripts also passes.
     const jsonOnly = docWithHtml({
-      title: "Data Payload",
       html: `<div>Ready</div><script type="application/json">{"v":1}</script>`,
     });
     expect(runLintRules(jsonOnly, { phase: "complete" }, htmlLintRules).findings).toEqual([]);
@@ -69,10 +67,9 @@ describe("html block lint rules (cp10)", () => {
     }
   });
 
-  test("flags empty title/html, remote & relative subresources, unflagged scripts/inline handlers, and heavy copy", () => {
-    const empty = docWithHtml({ title: "  ", html: "   " });
+  test("flags empty markup, remote & relative subresources, unflagged scripts/inline handlers, and heavy copy", () => {
+    const empty = docWithHtml({ html: "   " });
     expect(runLintRules(empty, { phase: "complete" }, htmlLintRules).findings.map((f) => f.evidence)).toEqual([
-      "empty title",
       "empty html",
     ]);
 

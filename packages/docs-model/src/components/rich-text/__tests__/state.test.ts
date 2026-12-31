@@ -14,7 +14,7 @@ import {
   ImageState,
   ListItemState,
   ParagraphState,
-  VideoState,
+  StoredVideoState,
 } from "../state";
 
 const context = { listDepth: 0, listIndex: 0 };
@@ -27,7 +27,7 @@ const fixtureCases: Array<{ id: keyof typeof sampleFixture.blocks; schema: TSche
   { id: "divider-1", schema: DividerState },
   { id: "callout-1", schema: CalloutState },
   { id: "image-1", schema: ImageState },
-  { id: "video-1", schema: VideoState },
+  { id: "video-1", schema: StoredVideoState },
   { id: "li-a", schema: ListItemState },
   { id: "li-a-1", schema: ListItemState },
   { id: "li-b", schema: ListItemState },
@@ -111,7 +111,7 @@ describe("rich-text component agent view", () => {
         "![Sample image](./assets/images/sample.png)\n*A bundled asset image (D30).*",
       );
       expect(richTextAgentView(fixtureBlock("video-1"), context)).toBe(
-        "> **Video: Docs walkthrough** — https://www.youtube.com/watch?v=dQw4w9WgXcQ — An external video (YouTube).",
+        "> **Video** — https://www.youtube.com/watch?v=dQw4w9WgXcQ — An external video (YouTube).",
       );
       expect(richTextAgentView(fixtureBlock("li-a"), context)).toBe("- First item");
       expect(richTextAgentView(fixtureBlock("p-invariant"), context)).toBe(

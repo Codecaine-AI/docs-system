@@ -4,6 +4,7 @@ import { DOCS_DEFAULT_FONTS } from "@codecaine-ai/docs-model/layout";
 import { renderDocumentToSvg } from "@codecaine-ai/canvas/render";
 import { validateInteractiveCanvasDocument } from "@codecaine-ai/canvas/schema";
 import { renderSequenceSvgString, validateSequenceDocument, type SequenceDocument } from "@codecaine-ai/sequence";
+import { diagramLabel, sequenceDrawing } from "../../shared/diagram";
 import { assetUrl, getBundle, getCanvasBySrc, getSequenceBySrc } from "../../data/api";
 import { loadDocsFonts } from "../../shared/docs-fonts";
 import { Effect } from "effect";
@@ -275,7 +276,7 @@ const snapshotPage = (path: string, context: PrintContext) => Effect.gen(functio
   // Diagrams are laid out here, so measure with the faces the PDF paints.
   yield* attempt(() => loadDocsFonts());
   /** Diagram SVG markup by `src:view`, inlined so its text paints in the embedded faces. */
-  const diagrams = new Map<string, string>();
+  const diagrams = new Map<string, { svg: string; label: string }>();
   for (const block of Object.values(documentModel.blocks)) {
     if (block.type !== "canvas" && block.type !== "sequence") continue;
     const src = typeof block.props.src === "string" ? resolveBundleAssetSrc(path, block.props.src) : "";
@@ -284,14 +285,21 @@ const snapshotPage = (path: string, context: PrintContext) => Effect.gen(functio
     if (block.type === "canvas") {
       const result = validateInteractiveCanvasDocument((yield* attempt(() => getCanvasBySrc(src))).canvas);
       if (!result.ok) return yield* new PdfExportFailure({ message: `Invalid canvas in ${path}` });
-      diagrams.set(key, renderDocumentToSvg(result.document, { fit: "content", padding: 24,
-        ...(typeof block.props.view === "string" ? { sectionId: block.props.view } : {}),
-      }).svg);
+      diagrams.set(key, {
+        label: diagramLabel("canvas", undefined, result.document.title),
+        svg: renderDocumentToSvg(result.document, { fit: "frame", padding: 24,
+          ...(typeof block.props.view === "string" ? { sectionId: block.props.view } : {}),
+        }).svg,
+      });
     } else {
       const sequence = (yield* attempt(() => getSequenceBySrc(src))).sequence;
       const result = validateSequenceDocument(sequence);
       if (!result.ok) return yield* new PdfExportFailure({ message: `Invalid sequence in ${path}` });
-      diagrams.set(key, renderSequenceSvgString(sequence as SequenceDocument));
+      const document = sequence as SequenceDocument;
+      diagrams.set(key, {
+        label: diagramLabel("sequence", undefined, document.title),
+        svg: renderSequenceSvgString(sequenceDrawing(document)),
+      });
     }
   }
   const markup = yield* renderPdfDocumentHtml({
@@ -309,11 +317,13 @@ const snapshotPage = (path: string, context: PrintContext) => Effect.gen(functio
   // Each diagram holder gets its SVG, ids scoped per diagram in document order.
   let diagramCount = 0;
   for (const holder of Array.from(output.querySelectorAll(`[${PDF_DIAGRAM_ATTRIBUTE}]`))) {
-    const svg = diagrams.get(holder.getAttribute(PDF_DIAGRAM_ATTRIBUTE) ?? "");
-    if (svg === undefined) return yield* new PdfExportFailure({ message: `Missing diagram in ${path}` });
+    const diagram = diagrams.get(holder.getAttribute(PDF_DIAGRAM_ATTRIBUTE) ?? "");
+    if (diagram === undefined) return yield* new PdfExportFailure({ message: `Missing diagram in ${path}` });
     diagramCount += 1;
     holder.removeAttribute(PDF_DIAGRAM_ATTRIBUTE);
-    holder.innerHTML = scopeSvgIds(svg, `pdf-diagram-${diagramCount}-`);
+    const figure = holder.closest("figure");
+    if (figure && !figure.hasAttribute("aria-label")) figure.setAttribute("aria-label", diagram.label);
+    holder.innerHTML = scopeSvgIds(diagram.svg, `pdf-diagram-${diagramCount}-`);
   }
   for (const block of Object.values(documentModel.blocks)) {
     if (block.type !== "html" && block.type !== "code") continue;

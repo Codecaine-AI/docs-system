@@ -195,8 +195,12 @@ const DOCS_UNITS: readonly UnitSpec[] = [
   },
   {
     id: "skill.html.block", kind: "rule", file: "SKILL.md", lines: [46, 48], scenario: "html-diagram", destination: workflow,
-    text: "## HTML Diagrams\n\n- An `html` block holds one self-contained HTML and CSS drawing, such as a screen mockup or a physical layout. Its props are `title` and `html`.",
-    anchors: ["holds one self-contained HTML and CSS drawing, such as a screen mockup or a physical layout", "Its props are `title` and `html`"],
+    text: "## HTML Diagrams\n\n- An `html` block holds one self-contained HTML and CSS drawing, such as a screen mockup or a physical layout. Supply `html` and omit `title` and `caption`.",
+    correction: {
+      skillText: "## HTML Diagrams\n\n- An `html` block holds one self-contained HTML and CSS drawing, such as a screen mockup or a physical layout. Its props are `title` and `html`.",
+      source: "packages/docs-model/src/components/rich-text/state.ts",
+    },
+    anchors: ["holds one self-contained HTML and CSS drawing, such as a screen mockup or a physical layout"],
   },
   {
     id: "skill.html.scripts", kind: "rule", file: "SKILL.md", lines: [49, 49], scenario: "html-diagram", destination: workflow,

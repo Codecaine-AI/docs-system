@@ -134,6 +134,7 @@ const HastElement = <M>(h: Html.H<M>, node: HastNode): DocNode<M> => {
   }
   if (align !== undefined) style = style ? `${style};text-align:${align}` : `text-align:${align}`;
   if (style !== undefined) builder = builder.attr("style", style);
+  if (tag === "img") builder = builder.attr("data-visual-surface", "");
   if (tag === "pre") builder = builder.attr("data-code-surface", "true");
   return builder.children(HastChildren(h, node, TABLE_ELEMENTS.has(tag)));
 }

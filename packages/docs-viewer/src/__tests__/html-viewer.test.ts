@@ -37,6 +37,31 @@ const resize = async () => {
   await flush();
 };
 
+test("a titleless HTML frame and its expanded dialog have accessible names", async () => {
+  const { container, click } = await renderBlock({ html: "<p>Diagram</p>" });
+  expect(container.querySelector("iframe")?.title).toBe("HTML content");
+  expect(container.querySelector("iframe[data-visual-surface]")).not.toBeNull();
+  await click("Expand HTML content");
+  expect(container.querySelector("iframe[data-visual-surface]")).not.toBeNull();
+  expect(container.querySelectorAll("[data-visual-surface]")).toHaveLength(1);
+  expect(container.querySelector('[role="dialog"]')?.getAttribute("aria-label")).toBe("HTML content");
+});
+
+test.each([
+  ["<svg><title>Bus &amp; rail &#x2192; North</title></svg>", "Bus & rail → North"],
+  ['<figure aria-label="Bus&nbsp; &#38; rail &quot;map&quot;"></figure>', 'Bus & rail "map"'],
+  ["<canvas aria-label='Map &amp;lt; &#x110000; &#55296;'></canvas>", "Map &lt; � �"],
+  ['<svg aria-label="&nbsp;"><title>River &lt;img src=x&gt;</title></svg>', "River <img src=x>"],
+  ["<h1>&#x1f68c; &amp; &#128646;</h1>", "🚌 & 🚆"],
+])("a drawing names its frame and dialog from text decoded once: %s", async (html, name) => {
+  const { container, click } = await renderBlock({ html });
+  expect(container.querySelector("iframe")?.title).toBe(name);
+  expect(container.textContent).toBe("");
+  await click("Expand HTML content");
+  expect(container.querySelector('[role="dialog"]')?.getAttribute("aria-label")).toBe(name);
+  expect(container.querySelector("img")).toBeNull();
+});
+
 test("only the owning sandbox can resize the HTML preview", async () => {
   const { container } = await renderBlock({ html: "<p>Diagram</p>", title: "Diagram" });
   const frame = container.querySelector("iframe")!;
@@ -56,6 +81,9 @@ test("expansion, zoom, and Escape reuse the iframe and restore focus", async () 
   const { container, button, click } = await renderBlock({ html: "<button>Counter</button>", title: "Counter", allowScripts: true });
   const frame = container.querySelector("iframe")!;
   const source = frame.getAttribute("srcdoc");
+  expect(frame.title).toBe("Counter");
+  expect(container.textContent).toBe("");
+  expect(container.querySelector("[data-media-tile], [data-media-title]")).toBeNull();
   const expand = button("Expand HTML content");
   expand.focus();
   await click("Expand HTML content");
@@ -85,13 +113,14 @@ test("expansion, zoom, and Escape reuse the iframe and restore focus", async () 
 });
 
 test("tall HTML keeps its scale inline, scrolls inside the capped area, and keeps its scroll across Expand", async () => {
-  const rect = HTMLElement.prototype.getBoundingClientRect;
+  const { container, click } = await renderBlock({ html: "<p>Tall</p>", title: "Tall" });
+  // Only the slot has a simulated layout width. A transformed screen rectangle
+  // cannot tell us how much room the iframe has before the slide scales.
+  const slot = container.querySelector("dialog")!.parentElement!;
   let width = 800;
-  HTMLElement.prototype.getBoundingClientRect = function () {
-    return { x: 0, y: 0, top: 0, left: 0, right: width, bottom: 0, width, height: 0, toJSON() {} } as DOMRect;
-  };
+  Object.defineProperty(slot, "clientWidth", { configurable: true, get: () => width });
   try {
-    const { container, click } = await renderBlock({ html: "<p>Tall</p>", title: "Tall" });
+    await resize();
     const frame = container.querySelector("iframe")!;
     const area = container.querySelector<HTMLElement>("[data-docs-html-area]")!;
     await report(frame, 800, 3000);
@@ -136,6 +165,6 @@ test("tall HTML keeps its scale inline, scrolls inside the capped area, and keep
     await report(frame, 800, 3100);
     expect(area.scrollTop).toBe(40);
   } finally {
-    HTMLElement.prototype.getBoundingClientRect = rect;
+    Reflect.deleteProperty(slot, "clientWidth");
   }
 });

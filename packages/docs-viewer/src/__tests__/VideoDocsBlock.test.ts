@@ -74,6 +74,7 @@ describe("VideoBlock — provider urls (link card, player on request)", () => {
         title: "Docs walkthrough",
       });
       // Static pages (no hydration) keep a plain link: nothing third-party loads.
+      expect(html).not.toContain("data-visual-surface");
       expect(html).not.toContain("<iframe");
       expect(html).toContain('data-video-link-card="true"');
       expect(html).toContain('data-video-provider="youtube"');
@@ -81,8 +82,10 @@ describe("VideoBlock — provider urls (link card, player on request)", () => {
       expect(html).toContain('rel="noopener noreferrer"');
       expect(html).toContain("Docs walkthrough");
       expect(html).toContain(">Watch<");
-      // The head names the provider; the full URL stays readable on the card.
-      expect(html).toContain(">youtube<");
+      expect(html).toContain('aria-label="Watch Docs walkthrough (youtube.com/watch?v=dQw4w9WgXcQ)"');
+      expect(html).not.toContain(">youtube<");
+      expect(html).not.toContain("data-media-tile");
+      expect(html).not.toContain("data-media-title");
       expect(html).toContain('title="https://www.youtube.com/watch?v=dQw4w9WgXcQ"');
     }],
     ["url wins over src when both are set", async () => {
@@ -107,10 +110,11 @@ describe("VideoBlock — provider urls (link card, player on request)", () => {
       // The raw url stays visible on the card.
       expect(html).toContain("https://example.com/talks/demo.mp4");
     }],
-    ["falls back to the block label as the title and names the host", async () => {
+    ["shows the URL once without a type label or host badge", async () => {
       const html = await renderVideo({ url: "https://www.example.com/demo" });
-      expect(html).toContain(">Video<");
-      expect(html).toContain(">example.com<");
+      expect(html).not.toContain(">Video<");
+      expect(html).not.toContain(">example.com<");
+      expect(html).toContain(">example.com/demo<");
     }],
   ])("%s", (_title: string, run: () => void | Promise<void>) => run());
 
@@ -126,6 +130,8 @@ describe("VideoBlock — provider urls (link card, player on request)", () => {
     // The plain link's navigation is cancelled: the player loads in place.
     expect(click.defaultPrevented).toBe(true);
     const frame = container.querySelector("iframe")!;
+    expect(frame.hasAttribute("data-visual-surface")).toBe(true);
+    expect(container.querySelectorAll("[data-visual-surface]")).toHaveLength(1);
     expect(frame.getAttribute("src")).toBe("https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ");
     expect(frame.getAttribute("title")).toBe("Docs walkthrough");
     expect(frame.hasAttribute("allowfullscreen")).toBe(true);
@@ -166,6 +172,8 @@ describe("VideoBlock — local bundle src", () => {
     ["renders a native video element with controls and metadata preload", async () => {
       const html = await renderVideo({ src: "./assets/videos/demo.mp4" });
       expect(html).toContain("<video");
+      expect(html).toMatch(/<video [^>]*data-visual-surface/);
+      expect(html.match(/data-visual-surface/g)).toHaveLength(1);
       expect(html).toContain('src="./assets/videos/demo.mp4"');
       expect(html).toContain("controls");
       expect(html).toContain('preload="metadata"');
@@ -186,6 +194,7 @@ describe("VideoBlock — framing", () => {
   it("renders the dashed placeholder when neither src nor url is present", async () => {
     const html = await renderVideo();
     expect(html).toContain("Video block is missing a src or url.");
+    expect(html).not.toContain("data-visual-surface");
     expect(html).toContain("border-dashed");
     expect(html).not.toContain("<iframe");
     expect(html).not.toContain("<video");
@@ -199,8 +208,9 @@ describe("VideoBlock — framing", () => {
     expect(card).not.toContain("<figcaption");
     expect(card).toContain("An external video.");
     const native = await renderVideo({ src: "./assets/videos/demo.mp4", caption: "A recording." });
+    expect(native).toContain('aria-label="A recording."');
     expect(native).toMatch(/<figcaption[^>]*>A recording\.<\/figcaption><\/figure>$/);
-    // The head names the file.
-    expect(native).toContain(">demo.mp4<");
+    expect(native).not.toContain(">demo.mp4<");
+    expect(native).not.toContain("data-media-title");
   });
 });

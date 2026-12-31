@@ -121,8 +121,12 @@ describe("StandaloneSequenceEmbed sidecar src loading", () => {
       const section = container.querySelector('[data-docs-block-type="sequence"]');
       expect(section?.getAttribute("data-source-id")).toBe("sequence-block");
       expect(section?.classList.contains("docs-sequence-preview")).toBe(true);
-      expect(container.querySelector(".docs-sequence-preview-button > svg.sequence-diagram")).toBeTruthy();
-      expect(container.querySelector(".docs-sequence-expand")?.textContent).toBe(" View larger");
+      expect(container.querySelector(".docs-sequence-preview-button > [data-visual-surface] > svg.sequence-diagram")).toBeTruthy();
+      expect(container.querySelector(".docs-sequence-expand[aria-hidden] svg")).toBeTruthy();
+      expect(section?.textContent).not.toContain("View larger");
+      expect(section?.textContent).not.toContain("Login flow");
+      expect(section?.textContent).toContain("user");
+      expect(section?.textContent).toContain("service");
 
       view.getByRole("button", { name: "Open Login flow in full-screen viewer" }).click();
       await settle();
@@ -140,8 +144,19 @@ describe("StandaloneSequenceEmbed sidecar src loading", () => {
       controls.getByRole("button", { hidden: true, name: "Fit" }).click();
       await settle();
       expect(zoomLevel()).toBe("100%");
-      expect(dialog?.querySelector(".docs-sequence-viewport > .docs-sequence-expanded > svg.sequence-diagram")).toBeTruthy();
+      expect(dialog?.querySelector(".docs-sequence-viewport > .docs-sequence-expanded[data-visual-surface] > svg.sequence-diagram")).toBeTruthy();
+      expect(dialog?.querySelector(".seq-title")).toBeNull();
+      expect(dialog?.querySelector("header")?.textContent).toContain("Login flow");
+      expect(SAMPLE_SEQUENCE.title).toBe("Login flow");
     }));
+
+  it("names a diagram without a usable title and never paints the source id", async () => {
+    const { view, container } = await mount({
+      id: "s", title: "  ", initialDocument: { ...SAMPLE_SEQUENCE, title: "", id: "internal-42" },
+    });
+    expect(view.getByRole("button", { name: "Open Sequence diagram in full-screen viewer" })).toBeTruthy();
+    expect(container.textContent).not.toContain("internal-42");
+  });
 
   it("surfaces schema validation failures instead of rendering", () =>
     withFetch(() => sidecar({ version: 1, id: "bad" }), async () => {

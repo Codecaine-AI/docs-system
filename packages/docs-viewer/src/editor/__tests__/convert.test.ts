@@ -38,6 +38,27 @@ function makeIdFactory(prefix: string) {
 }
 
 describe("convert: docToPM / pmToDoc round-trip", () => {
+  it("preserves stored visual metadata when editing markup and a video caption", () => {
+    const html = { html: "<p>Before</p>", title: "Map", caption: "Legacy", height: 320, allowScripts: true };
+    const video = { src: "./assets/videos/demo.mp4", title: "Demo", caption: "Before" };
+    const doc: DocDocument = {
+      schemaVersion: 1, id: "visuals", root: "root",
+      blocks: {
+        root: { id: "root", type: "paragraph", props: {}, children: ["h", "v"] },
+        h: { id: "h", type: "html", props: html, children: [] },
+        v: { id: "v", type: "video", props: video, children: [] },
+      },
+    };
+    const pm = docToPM(doc);
+    Object.assign(pm.content![0]!.attrs!.blockProps as typeof html, { html: "<p>After</p>" });
+    Object.assign(pm.content![1]!.attrs!.blockProps as typeof video, { caption: "After" });
+    const edited = pmToDoc(pm, doc, ids());
+    const saved = applyOps(doc, diffToOps(doc, edited));
+    if (!saved.ok) throw new Error(JSON.stringify(saved));
+    expect(saved.doc.blocks.h!.props).toEqual({ ...html, html: "<p>After</p>" });
+    expect(saved.doc.blocks.v!.props).toEqual({ ...video, caption: "After" });
+  });
+
   it("round-trips the full 14-block-type fixture losslessly", () => {
     const doc = loadFixture();
     const pm = docToPM(doc);

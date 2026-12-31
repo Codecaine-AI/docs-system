@@ -16,6 +16,7 @@
 @import "@codecaine-ai/design-system/tailwind.css";
 @import "./tailwind-bridge.css";
 @import "tailwindcss/utilities.css" layer(utilities) source(none);
+@import "../../docs-viewer/src/styles/diagram.css";
 @import "../../docs-workbench/web/src/shared/_components/SequenceEmbed/styles.css";
 @source "./editor.ts";
 @source "./DraftEditorHost.ts";

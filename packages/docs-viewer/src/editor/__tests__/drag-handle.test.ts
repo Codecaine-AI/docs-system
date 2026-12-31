@@ -286,7 +286,7 @@ describe("gripCenterY", () => {
       ]);
       const [image, item] = Array.from(editor.view.dom.children) as HTMLElement[];
       const head = document.createElement("div");
-      head.setAttribute("data-media-head", "");
+      head.setAttribute("data-docs-grip-anchor", "");
       image!.appendChild(head);
       pinRect(head, 10, 36);
       expect(gripCenterY(editor.view, 0, image!)).toBe(28);

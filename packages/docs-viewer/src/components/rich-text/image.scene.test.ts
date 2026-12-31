@@ -1,5 +1,5 @@
 // The image block as the read renderer draws it, mounted in happy-dom: the
-// head's Expand button carries what a static page's viewer reads, and the
+// picture button carries what a static page's viewer reads, and the
 // figure says whether the source is a vector. image-viewer.browser.test.ts
 // covers the viewer the block opens.
 import { afterEach, describe, expect, test } from "bun:test";

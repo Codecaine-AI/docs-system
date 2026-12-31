@@ -116,7 +116,7 @@ describe("DocBlockRenderer", () => {
     await mounted.unmount()
   })
 
-  test("with no host renderer, a canvas and a sequence block show the unavailable card with the bundle's src", async () => {
+  test("with no host renderer, diagram cards omit filenames and keep the block title once", async () => {
     const document = doc(
       [
         block("c1", "canvas", { props: { src: "./assets/a.canvas.json", title: "Flow" } }),
@@ -126,11 +126,9 @@ describe("DocBlockRenderer", () => {
     )
     const mounted = await mountComponent(Renderer, { document, bundlePath: "guides/intro" })
     const canvas = mounted.container.querySelector("[data-canvas-embed-unavailable]")!
-    expect(canvas.textContent).toBe(
-      "Canvas embed unavailableFlow (guides/intro/assets/a.canvas.json) — no canvas renderer is wired into this viewer.",
-    )
+    expect(canvas.textContent).toBe("Canvas preview unavailable for “Flow”.")
     const sequence = mounted.container.querySelector("[data-sequence-embed-unavailable]")!
-    expect(sequence.textContent).toContain("Sequence diagram (guides/intro/assets/b.sequence.json)")
+    expect(sequence.textContent).toBe("Sequence preview unavailable.")
     await mounted.unmount()
   })
 

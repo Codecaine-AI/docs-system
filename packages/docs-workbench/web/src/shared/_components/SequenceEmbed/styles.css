@@ -39,34 +39,33 @@
 }
 
 .docs-sequence-preview-button {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--ds-space-2);
+  position: relative;
+  display: block;
   width: 100%;
   padding: var(--docs-sequence-padding, var(--ds-space-3));
   cursor: zoom-in;
 }
 
+.docs-sequence-drawing {
+  display: block;
+}
+
 /* Both dimensions are bounded; SVG's default meet preserves the entire viewBox. */
-.docs-sequence-preview-button > svg.sequence-diagram {
+.docs-sequence-drawing > svg.sequence-diagram {
+  display: block;
   width: 100%;
   height: auto;
   max-height: min(var(--docs-sequence-max-height, 420px), 55vh);
 }
 
 .docs-sequence-expand {
-  display: flex;
-  align-items: center;
-  gap: var(--ds-space-1-5);
-  align-self: flex-end;
   color: var(--docs-sequence-expand-fg, currentColor);
   font-size: var(--docs-sequence-expand-text-size, var(--ds-font-size-ui-xs));
 }
 
 .docs-sequence-preview-button:focus-visible {
   outline: var(--ds-border-width-focus) solid var(--ring);
-  outline-offset: -3px;
+  outline-offset: calc(-1 * var(--ds-border-width-focus));
 }
 
 /* Non-modal, so it stacks by z-index and fills the host's viewer area

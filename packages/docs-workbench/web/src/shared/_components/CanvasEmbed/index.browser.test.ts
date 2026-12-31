@@ -6,11 +6,14 @@
 // text-measure backend switch keeps the view the user moved, and unmount
 // leaves no connected listener, node or text-measure listener behind.
 import { afterAll, beforeAll, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { eventually, openBrowserCheck, type BrowserCheck } from "../../../../../../docs-viewer/src/effect-ui/testing/browser-check";
 
 // The few layout rules the viewer needs without the app's Tailwind build.
-const css = `
+const css = `${readFileSync(new URL("../../../../../../docs-viewer/src/styles/diagram.css", import.meta.url), "utf8")}
+  ${readFileSync(new URL(import.meta.resolve("@codecaine-ai/design-system/tokens.css")), "utf8")}
+  .h-8 { height: var(--ds-space-8); } .w-8 { width: var(--ds-space-8); }
   .fixed { position: fixed; } .inset-\\[var\\(--docs-viewer-inset\\,0\\)\\] { inset: 0; }
   .flex { display: flex; } .flex-col { flex-direction: column; } .flex-1 { flex: 1 1 0%; } .min-h-0 { min-height: 0; }
   .h-14 { height: 56px; } .relative { position: relative; } .absolute { position: absolute; } .inset-0 { inset: 0; }
@@ -51,6 +54,7 @@ test("the inert preview opens the interactive viewer, which closes back to its t
   expect(await dialog.locator("[data-canvas-viewer-controls]").count()).toBe(1);
   expect(await dialog.getByRole("button", { name: /User brief/i }).count()).toBe(1);
   expect(await call("bodyOverflow")).toBe("hidden");
+  expect(await call("activeLabel")).toBe("Close canvas viewer");
 
   // Escape closes it through the motion, unlocks the scroll and returns focus to the overlay.
   await page.keyboard.press("Escape");
@@ -64,7 +68,7 @@ test("the inert preview opens the interactive viewer, which closes back to its t
   await eventually(() => dialog.count(), (count) => count === 1);
   await dialog.getByRole("button", { name: "Close canvas viewer" }).click();
   await eventually(() => dialog.count(), (count) => count === 0);
-  expect(await call("activeLabel")).toBe("Open canvas viewer");
+  expect(await call("activeLabel")).toBe("Open canvas viewer for Interview inputs");
 
   // Unmount while open: the scroll unlocks and both viewers unmount.
   await page.getByRole("button", { name: "Open canvas viewer" }).click();
@@ -139,6 +143,18 @@ test("a selectable embed keeps the inline viewer live and reports object clicks"
   await eventually(() => call<Array<string>>("emitted"), (events) => events.length === 1);
   expect(await call("emitted")).toEqual(["SelectedObject:user-brief"]);
   expect(await page.getByRole("dialog").count()).toBe(0);
+  const expand = page.getByRole("button", { name: "Open canvas viewer for Synthetic Interview Flow" });
+  const frame = (await page.locator("[data-canvas-frame]").boundingBox())!;
+  expect((await expand.boundingBox())!.x).toBeGreaterThanOrEqual(frame.x + frame.width);
+  await page.locator("[data-canvas-frame]").hover();
+  await expand.click();
+  await eventually(() => page.getByRole("dialog").count(), (count) => count === 1);
+  await page.keyboard.press("Escape");
+  await eventually(() => page.getByRole("dialog").count(), (count) => count === 0);
+  expect(await call("activeLabel")).toBe("Open canvas viewer for Synthetic Interview Flow");
+  await brief.click();
+  await eventually(() => call<Array<string>>("emitted"), (events) => events.length === 3);
+  expect(await call("emitted")).toEqual(["SelectedObject:user-brief", "ClosedViewer", "SelectedObject:user-brief"]);
 
   // A new reference mounts a fresh board.
   await call("setProps", { id: "canvas-block", canvasId: "missing-board" });

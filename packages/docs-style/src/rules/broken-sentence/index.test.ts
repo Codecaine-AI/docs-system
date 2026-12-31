@@ -41,3 +41,12 @@ test.each([
 test("a list item may open with a short label and a fragment", () => {
   expect(evidence("B. screen object kind on canvas boards", "list-item")).toEqual([]);
 });
+
+test("checks video captions and skips hidden visual metadata and HTML source", () => {
+  const broken = "One sentence. another sentence.";
+  const findings = detect(
+    { id: "mock", type: "html", props: { html: broken, title: broken, caption: broken }, children: [] },
+    { id: "clip", type: "video", props: { url: "https://example.com/v.mp4", title: broken, caption: broken }, children: [] },
+  );
+  expect(findings.map(({ blockId, field }) => [blockId, field])).toEqual([["clip", "props.caption"]]);
+});

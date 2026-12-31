@@ -56,6 +56,65 @@ test("shows the AI panel and queues a note on a block", async ({ page, request }
   ]);
 });
 
+for (const { blockId, alt, action, key } of [
+  { blockId: "picture", alt: "Sea and sky", action: "click", key: "Enter" },
+  { blockId: "grid", alt: "Right horizon", action: "tap", key: "Space" },
+] as const) {
+  test.describe(`uncaptioned image annotations by ${action}`, () => {
+    test.use({ hasTouch: action === "tap" });
+
+    test(`the ${blockId} pins a note while its corner opens the viewer`, async ({ page, request }) => {
+      const path = "65-annotate-images";
+      const panel = await openWithAiPanel(page, path, "Compare the horizons.");
+      if (action === "tap") await page.locator("html").evaluate(root => root.setAttribute("data-theme", "dark"));
+      const note = page.getByRole("textbox", { name: "What should change here?" });
+      const viewer = page.getByRole("dialog", { name: /image viewer$/ });
+      const frame = page.locator(".docs-media-panel").filter({ has: page.getByAltText(alt) });
+      await expect(frame.locator("img")).toHaveJSProperty("naturalWidth", 400);
+      await frame[action]();
+      await expect(note).toBeVisible();
+      await expect(viewer).toHaveCount(0);
+      const body = `Raise the horizon in the ${blockId}.`;
+      await note.fill(body);
+      const trigger = frame.getByRole("button");
+      await trigger.press(key);
+      await expect(viewer).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expect(viewer).toHaveCount(0);
+      await expect(trigger).toBeFocused();
+      await expect(note).toHaveValue(body);
+      await page.getByRole("button", { name: "Queue" }).click();
+      await expect(panel.getByText(body)).toBeVisible();
+      const saved = await (await request.get(`/api/annotations?path=${path}`)).json();
+      expect(saved.annotations.annotations).toContainEqual(expect.objectContaining({
+        body, target: expect.objectContaining({ kind: "block", blockId }),
+      }));
+
+      const corner = frame.locator(".docs-image-expand-hint");
+      if (action === "click") await frame.hover();
+      await expect(corner).toHaveCSS("opacity", "1");
+      await corner[action]();
+      await expect(viewer).toHaveAccessibleName(`${alt} image viewer`);
+      await expect(note).toHaveCount(0);
+      await viewer.getByRole("button", { name: "Close image viewer" }).click();
+      await expect(trigger).toBeFocused();
+      await trigger.press(key);
+      await expect(viewer).toBeVisible();
+      await expect(note).toHaveCount(0);
+      await viewer.getByRole("button", { name: "Close image viewer" }).click();
+      await expect(viewer).toHaveCount(0);
+
+      await page.getByRole("button", { name: "Hide AI panel" }).click();
+      await page.getByRole("main").getByAltText(alt)[action]();
+      await expect(viewer).toHaveAccessibleName(`${alt} image viewer`);
+      await viewer.getByRole("button", { name: "Close image viewer" }).click();
+      await expect(viewer).toHaveCount(0);
+      await trigger.press(key);
+      await expect(viewer).toHaveAccessibleName(`${alt} image viewer`);
+    });
+  });
+}
+
 // Stays async: a Playwright test callback; Playwright is the runner.
 test("accepts a staged proposal into the doc", async ({ page, request }) => {
   await openWithAiPanel(page, "61-proposal-accept", "Someone keeps the lamp.");

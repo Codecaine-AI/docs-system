@@ -1,5 +1,5 @@
 import {test,expect,afterAll} from 'bun:test';
-import {mkdtempSync,writeFileSync,mkdirSync,symlinkSync,rmSync} from 'node:fs';
+import {mkdtempSync,readFileSync,writeFileSync,mkdirSync,symlinkSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {publishCollection,confinedFile,docsThemeHead} from './publish';
@@ -15,6 +15,31 @@ function fixture(block:any={id:'body',type:'paragraph',props:{},text:[{insert:'T
 test('real renderer emits article HTML and only public search entries',()=>{
  fixture(); const r=publishCollection({root,posts:[post,{...post,path:'absent',slug:'draft',draft:true}],basePath:'/project/docs/'});
  expect(r.posts[0]!.html).toContain('The snake loads after the logo.</p>');expect(r.posts[0]!.url).toBe('/project/docs/post/');expect(r.searchIndex).toHaveLength(1);expect(r.searchIndex[0]!.text).not.toContain('secret');
+});
+test.each([false, true])('publishes visual content without rewriting the source (legacy=%s)', legacy => {
+ const cases = [
+  {type:'html', props:{html:'<b>Example drawing</b>', ...(legacy ? {title:'Original name',caption:'Original note'} : {})}, content:'Example drawing'},
+  {type:'video', props:{url:'https://vimeo.com/76979871',caption:'Watch this clip', ...(legacy ? {title:'Original name'} : {})}, content:'Watch this clip'},
+ ];
+ for (const {type,props,content} of cases) {
+  fixture({id:'body',type,props,children:[]});
+  const source=join(root,'post/doc.json');
+  const before=readFileSync(source,'utf8');
+  const {html,text}=publishCollection({root,posts:[post]}).posts[0]!;
+  expect(html).toContain(content);
+  const article = new DOMParser().parseFromString(html, 'text/html').body;
+  expect(article.textContent).not.toContain('Original name');
+  expect(article.textContent).not.toContain('Original note');
+  if (type === 'html') {
+   expect(article.textContent).not.toContain('sandbox');
+   expect(article.querySelector('iframe')?.hasAttribute('sandbox')).toBe(true);
+  } else {
+   expect(article.querySelector('iframe')).toBeNull();
+   expect(article.querySelector('a')?.getAttribute('href')).toBe('https://vimeo.com/76979871');
+  }
+  expect(text).toContain(content);
+  expect(readFileSync(source,'utf8')).toBe(before);
+ }
 });
 test.each(['quote','decision'])('a retired %s block publishes with its text',(type)=>{
  fixture({id:'body',type,props:{},text:[{insert:'Kept words.'}],children:[]});
@@ -68,6 +93,12 @@ test('diagrams publish as fitted images without a source-download placeholder',(
  fixture({id:'body',type:'canvas',props:{src:'./canvas.json',title:'Public diagram'},children:[]});
  const result=publishCollection({root,posts:[post]});
  expect(result.posts[0]!.html).toContain('docs-diagram-preview');
+ const figure=new DOMParser().parseFromString(result.posts[0]!.html,'text/html').querySelector('figure[data-docs-diagram="canvas"]')!;
+ const link=figure.querySelector('a')!;
+ expect(figure.querySelector('figcaption')).toBeNull();
+ expect(link.getAttribute('aria-label')).toBe('Enlarge Public diagram');
+ expect(link.getAttribute('href')).toBe(link.querySelector('img')!.getAttribute('src'));
+ expect(link.querySelector('.docs-diagram-expand[aria-hidden] svg')).toBeTruthy();
  expect(result.posts[0]!.html).toContain('<img');
  expect(result.posts[0]!.html).not.toContain('Download diagram source');
  expect([...result.files.keys()]).toHaveLength(2);
@@ -78,12 +109,72 @@ test('diagrams publish as fitted images without a source-download placeholder',(
  expect(svg).toMatch(/<style>@font-face\{font-family:"Inter";font-style:normal;font-weight:400;src:url\(data:font\/woff2;base64,/);
 });
 
+test('a canvas view keeps its section label in the drawing and crops away other sections',()=>{
+ const sidecar=readFileSync(new URL('../../../e2e/fixtures/corpus/40-embeds/assets/canvases/interaction-surfaces.canvas.json',import.meta.url),'utf8');
+ writeFileSync(join(root,'post/canvas.json'),sidecar);
+ fixture({id:'body',type:'canvas',props:{src:'./canvas.json',view:'human-surface'},children:[]});
+ const result=publishCollection({root,posts:[post]});
+ const figure=new DOMParser().parseFromString(result.posts[0]!.html,'text/html').querySelector('figure[data-docs-diagram="canvas"]')!;
+ const link=figure.querySelector('a')!;
+ const image=link.querySelector('img')!;
+ expect(image.hasAttribute('data-visual-surface')).toBe(true);
+ expect(figure.hasAttribute('data-visual-surface')).toBe(false);
+ expect(figure.getAttribute('data-view')).toBe('human-surface');
+ expect(figure.textContent?.trim()).toBe('');
+ expect(link.getAttribute('aria-label')).toBe('Enlarge One state, two readers');
+ expect(link.getAttribute('href')).toBe(image.getAttribute('src'));
+ const file=(url:string)=>new TextDecoder().decode(result.files.get(url.replace(/^\/blog\//,'')));
+ expect(file(figure.getAttribute('data-src')!)).toBe(sidecar);
+ const svg=new DOMParser().parseFromString(file(image.getAttribute('src')!),'image/svg+xml');
+ const labels=Array.from(svg.querySelectorAll('text'),node=>node.textContent);
+ expect(labels.filter(label=>label==='HUMAN SURFACE')).toHaveLength(1);
+ expect(labels).toContain('Direct manipulation');
+ expect(labels).not.toContain('AGENT SURFACE');
+ expect(labels).not.toContain('ONE STATE, TWO READERS');
+});
+
+test.each([
+ {blockTitle:'Sign in', sidecarTitle:'Login flow', label:'Sign in'},
+ {blockTitle:undefined, sidecarTitle:'Login flow', label:'Login flow'},
+ {blockTitle:undefined, sidecarTitle:undefined, label:'Sequence diagram'},
+])('sequence links name the drawing without a title row ($label)',({blockTitle,sidecarTitle,label})=>{
+ const sequence = {
+  version:1, id:'internal-id', title:sidecarTitle, style:{},
+  participants:[{id:'a',kind:'actor',name:'Reader'},{id:'b',kind:'participant',name:'Server'}],
+  items:[{kind:'message',id:'m1',from:'a',to:'b',line:'sync',text:'Request access'}],
+ };
+ writeFileSync(join(root,'post/flow.sequence.json'),JSON.stringify(sequence));
+ fixture({id:'body',type:'sequence',props:{src:'./flow.sequence.json',title:blockTitle},children:[]});
+ const result=publishCollection({root,posts:[post]});
+ const figure=new DOMParser().parseFromString(result.posts[0]!.html,'text/html').querySelector('figure[data-docs-diagram="sequence"]')!;
+ const link=figure.querySelector('a')!;
+ const image=link.querySelector('img')!;
+ expect(image.hasAttribute('data-visual-surface')).toBe(true);
+ expect(figure.hasAttribute('data-visual-surface')).toBe(false);
+ expect(link.getAttribute('aria-label')).toBe(`Enlarge ${label}`);
+ expect(image.getAttribute('alt')).toBe(label);
+ expect(link.getAttribute('href')).toBe(image.getAttribute('src'));
+ expect(figure.textContent?.trim()).toBe('');
+ const file=(url:string)=>new TextDecoder().decode(result.files.get(url.replace(/^\/blog\//,'')));
+ const svg=file(image.getAttribute('src')!);
+ expect(svg).not.toContain('seq-title');
+ expect(svg).toContain('Reader');
+ expect(svg).toContain('Server');
+ expect(svg).toContain('Request access');
+ expect(JSON.parse(file(figure.getAttribute('data-src')!)).title).toBe(sidecarTitle);
+});
+
 test('image grids bundle every image and index headings, captions and alt text',()=>{
  const images=Array.from({length:6},(_,i)=>{writeFileSync(join(root,`post/grid-${i}.png`),`image-${i}`);return {src:`./grid-${i}.png`,heading:`Stage ${i}`,alt:`Variant ${i}`,caption:`Caption ${i}`};});
  fixture({id:'body',type:'image-grid',props:{images,columns:3},children:[]});
  const result=publishCollection({root,posts:[post],basePath:'/project/docs/'});
  expect(result.files.size).toBe(6);
  expect(result.posts[0]!.html.match(/<img /g)).toHaveLength(6);
+ const grid = new DOMParser().parseFromString(result.posts[0]!.html, 'text/html').body;
+ expect(grid.querySelectorAll('button[data-docs-image-expand]')).toHaveLength(6);
+ expect(grid.textContent).toContain('Stage 5');
+ expect(grid.textContent).toContain('Caption 5');
+ expect(grid.textContent).not.toContain('grid-5.png');
  expect(result.posts[0]!.html).toContain('/project/docs/assets/');
  expect(result.posts[0]!.html).not.toContain('src="./');
  for(const label of ['Stage 5','Variant 5','Caption 5'])expect(result.searchIndex[0]!.text).toContain(label);
@@ -96,6 +187,9 @@ test('images publish as expand buttons and mark the post as needing viewers.js',
  fixture({id:'body',type:'image',props:{src:'./photo.png',alt:'A photo',caption:'Photo caption'},children:[]});
  const [published]=publishCollection({root,posts:[post]}).posts;
  expect(published!.html).toContain('data-docs-image-expand');
+ const image = new DOMParser().parseFromString(published!.html, 'text/html').body;
+ expect(image.querySelector('button[data-docs-image-expand] img')?.getAttribute('alt')).toBe('A photo');
+ expect(image.textContent?.trim()).toBe('Photo caption');
  expect(published!.diagrams).toBe(false);
  expect(published!.viewers).toBe(true);
  fixture();

@@ -20,6 +20,7 @@ import { withPatchBatch } from "./patch-ledger";
 import { restoreFileWrite, rollbackSidecarWrite, type SidecarWrite } from "./sidecar-rollback";
 import { Data, Effect, Schema } from "effect"
 
+import { movedBlockProps } from "./changesets/move-proposal";
 import { Unanswered, attempt, parseJson, runFacade } from "./changesets/promise-boundary";
 
 export const PROPOSALS_SIDECAR_FILENAME = "proposals.json";
@@ -273,6 +274,11 @@ const appendStagedProposal = Effect.fn("appendStagedProposal")(function* (
   return { ok: true, proposal, proposals, hash: written.hash, lint };
 });
 
+function dryRunProposal(document: DocDocument, input: StageBundleProposalInput) {
+  const options = Object.hasOwn(input, movedBlockProps) ? { storedProps: true } : undefined;
+  return applyOps(document, input.ops, () => randomUUID(), options);
+}
+
 const stageBundleProposalLocked = Effect.fn("stageBundleProposal")(function* (
   docsRoot: string,
   path: string,
@@ -288,7 +294,7 @@ const stageBundleProposalLocked = Effect.fn("stageBundleProposal")(function* (
   }
   const lock = draftLockStore.forRoot(docsRoot).checkForMutation({ kind: "doc", path: loaded.bundlePath }, sessionId ?? input.sessionId);
   if (lock.blocked) return { ok: false, status: 423, detail: "Draft in progress — another session is editing this file.", held_by: lock.heldBy };
-  const dryRun = applyOps(loaded.document, input.ops, () => randomUUID());
+  const dryRun = dryRunProposal(loaded.document, input);
   if (!dryRun.ok) return { ok: false, status: 400, detail: "Doc ops failed to apply", issues: dryRun.issues };
   yield* attempt(() => textMeasureReady());
   const lint = lintDocument(dryRun.doc, { phase: "draft", baseline: loaded.document });
@@ -383,7 +389,7 @@ export async function stageBundleProposalAgainstDocument(
   if (input.expectedHash && input.expectedHash !== baseHash) {
     return { ok: false, status: 409, detail: "Virtual document is stale.", current_hash: baseHash, expected_hash: input.expectedHash };
   }
-  const dryRun = applyOps(baseDocument, input.ops, () => randomUUID());
+  const dryRun = dryRunProposal(baseDocument, input);
   if (!dryRun.ok) return { ok: false, status: 400, detail: "Doc ops failed to apply", issues: dryRun.issues };
 
   await textMeasureReady();
@@ -434,6 +440,8 @@ const acceptBundleProposalLocked = Effect.fn("acceptBundleProposal")(function* (
   if (loaded.docHash !== proposal.baseHash) return { ok: false, status: 409, detail: "stale-proposal", current_hash: loaded.docHash, expected_hash: proposal.baseHash };
   let rollbackDoc: (() => Promise<string | undefined>) | undefined;
   const applied = yield* attempt(() => applyDocOpsToBundle(docsRoot, path, proposal.ops, proposal.baseHash, input.sessionId ?? proposal.sessionId, {
+    // These ops came from disk and may predate the current authoring rules.
+    storedProps: true,
     lintPhase: options?.lintPhase ?? "complete",
     ...(rollbackHere ? { onWritten: (rollback: () => Promise<string | undefined>) => { rollbackDoc = rollback; } } : {}),
   }));

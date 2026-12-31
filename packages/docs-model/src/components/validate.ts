@@ -46,11 +46,14 @@ const stateChecks = new Map(
     component.manifest.ownedTypes.map((type) => {
       const state = component.states[type];
       invariant(state, `No component state registered for block type "${type}".`);
-      return [type, { compiled: TypeCompiler.Compile(state.schema), state }] as const;
+      const schema = state.storedSchema ?? state.schema;
+      const storedOnly = Object.keys(schema.properties).filter((key) => !Object.hasOwn(state.schema.properties, key));
+      return [type, { compiled: TypeCompiler.Compile(schema), state, storedOnly }] as const;
     }),
   ),
 );
 
+/** Validate all saved properties, including the allowed types of retired fields. */
 export function checkStateProps(
   type: DocBlockType,
   props: Record<string, unknown>,
@@ -65,4 +68,22 @@ export function checkStateProps(
   // Custom per-component invariants (e.g. structured-table's canonical cell
   // form) run only once the schema itself passes.
   return entry.state.check?.(props, "$.op.props") ?? [];
+}
+
+/** A new write may retain a saved value, but cannot introduce or replace a retired field. */
+export function checkStateWrite(
+  type: DocBlockType,
+  props: Record<string, unknown>,
+  previous?: Record<string, unknown>,
+): DocValidationIssue[] {
+  const issues = checkStateProps(type, props);
+  if (issues.length > 0) return issues;
+  const entry = stateChecks.get(type);
+  invariant(entry, `No compiled component state registered for block type "${type}".`);
+  for (const key of entry.storedOnly) {
+    if (!Object.hasOwn(props, key)) continue;
+    if (previous && Object.hasOwn(previous, key) && previous[key] === props[key]) continue;
+    issues.push({ path: `$.op.props.${key}`, message: `Omit the retired ${type} property "${key}".` });
+  }
+  return issues;
 }

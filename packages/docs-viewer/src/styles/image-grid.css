@@ -17,17 +17,8 @@
   border: var(--docs-image-border-width, var(--ds-border-width-hairline)) solid var(--docs-image-border, var(--ds-light-color-border-default));
   border-radius: var(--docs-image-radius, var(--radius, var(--ds-radius-base)));
 }
-/* The head is the item heading: title only, no family tile. */
-.docs-image-grid-head {
-  display: flex;
-  align-items: center;
-  min-height: var(--ds-space-8);
-  padding: var(--ds-space-1-5) var(--ds-space-3);
-  background: var(--docs-panel, var(--ds-light-color-surface-panel));
-  border-bottom: var(--ds-border-width-hairline) solid var(--docs-rule-soft, var(--ds-light-color-border-subtle));
-}
 .docs-image-grid-heading {
-  margin: 0;
+  margin: 0 0 var(--ds-space-2);
   min-width: 0;
   font-size: var(--ds-font-size-ui-md);
   font-weight: var(--ds-font-weight-semibold);

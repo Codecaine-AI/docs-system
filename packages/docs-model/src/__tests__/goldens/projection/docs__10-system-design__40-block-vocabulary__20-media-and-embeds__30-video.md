@@ -4,7 +4,7 @@ The video block of the block vocabulary shows a bundle-local file (`src`) or an 
 
 A `url`-only block (external YouTube URL, no bundle asset). The player is the `youtube-nocookie` embed.
 
-> **Video: Big Buck Bunny** — https://www.youtube.com/watch?v=YE7VzlLtp-4 — Blender Foundation's open-movie short, embedded from an external URL.
+> **Video** — https://www.youtube.com/watch?v=YE7VzlLtp-4 — Blender Foundation's open-movie short, embedded from an external URL.
 
 ## State Schema
 

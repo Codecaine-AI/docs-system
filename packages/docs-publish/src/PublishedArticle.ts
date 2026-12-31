@@ -1,6 +1,7 @@
 import { Html } from '@effect/ui/html';
 import type { DocDocument } from '@codecaine-ai/docs-model/doc-schema';
 import { Schema } from 'effect';
+import { Maximize2Icon } from '../../docs-viewer/src/effect-ui/icons';
 import { DOC_SURFACE_TYPOGRAPHY_CLASSES, DocBlockRenderer, type DocBlockRendererHost } from '../../docs-viewer/src/render/DocBlockRenderer';
 
 const DocDocumentData = Schema.declare((value: unknown): value is DocDocument => typeof value === 'object' && value !== null);
@@ -53,9 +54,8 @@ export const DiagramFigure = <M>(h: Html.H<M>, diagram: DiagramFigureInput) =>
   h.figure
     .attrs({ 'data-docs-diagram': diagram.kind, 'data-title': diagram.label, 'data-src': diagram.source, 'data-view': diagram.view })
     .children(
-      h.figcaption.children(diagram.label),
       h.a.attrs({ class: 'docs-diagram-preview', href: diagram.image, 'aria-label': `Enlarge ${diagram.label}` }).children(
-        h.img.attrs({ src: diagram.image, alt: diagram.label, width: String(diagram.width), height: String(diagram.height) }),
-        h.span.attrs({ class: 'docs-diagram-expand', 'aria-hidden': 'true' }).children('⤢'),
+        h.img.attrs({ 'data-visual-surface': '', src: diagram.image, alt: diagram.label, width: String(diagram.width), height: String(diagram.height) }),
+        h.span.attrs({ class: 'docs-diagram-expand', 'aria-hidden': 'true' }).children(Maximize2Icon(h, { class: 'size-4' })),
       ),
     );

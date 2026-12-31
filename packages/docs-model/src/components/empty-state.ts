@@ -9,7 +9,7 @@
  * hand-maintaining defaults per component, the blank is derived from the
  * schema itself: required properties get their type's empty value, optional
  * properties are omitted. The registry boot check in components/index.ts
- * validates every derived blank through checkStateProps, so a schema change
+ * validates every derived blank through checkStateWrite, so a schema change
  * that breaks blank-insertability fails at import time, not in a session.
  */
 import type { TObject } from "@sinclair/typebox";

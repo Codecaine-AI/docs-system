@@ -75,7 +75,7 @@ import type { DocBlock, DocDocument } from "./doc-schema";
  * - `image` -> standard markdown image `![alt](src)` with an optional
  *   `*caption*` line beneath when `props.caption` is present.
  * - `video` -> a labeled blockquote in the callout family's shape:
- *   `> **Video[: <title>]** — <url ?? src>[ — <caption>]` (external `url`
+ *   `> **Video** — <url ?? src>[ — <caption>]` (external `url`
  *   wins over the bundle-relative `src` when both are present). Chosen over
  *   a markdown image/link because the target is not an image asset and may
  *   be a bare provider URL; the leading `> **Video` token greps cleanly

@@ -57,13 +57,12 @@ const GRIP_TOP_OFFSET_PX = 6;
 /**
  * Furniture the grip centers on, when it sits outside the block's editable
  * content: the explicit hook plus the existing header hooks of the code,
- * media, callout and state-shape surfaces, a table's header row, and the
+ * callout and state-shape surfaces, a table's header row, and the
  * divider's rule.
  */
 const GRIP_ANCHOR_SELECTOR = [
   "[data-docs-grip-anchor]",
   "[data-code-header]",
-  "[data-media-head]",
   "[data-callout-head]",
   "[data-shape-header]",
   "hr",

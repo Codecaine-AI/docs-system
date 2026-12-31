@@ -467,7 +467,7 @@ describe("image block type — resolveAssetSrc (TG7.3)", () => {
 
 describe("video block type — descriptor", () => {
   it.each([
-    ["renders a provider url as a link card, with title/caption threaded through", async () => {
+    ["uses the legacy title to name the provider link and displays the caption", async () => {
       const descriptor = getDocBlockDescriptor("video");
       expect(descriptor).not.toBeNull();
       const html = await viewHtml((h) => descriptor!.render(h, block("video", {
@@ -482,7 +482,8 @@ describe("video block type — descriptor", () => {
       expect(html).not.toContain("<iframe");
       expect(html).toContain('data-video-provider="youtube"');
       expect(html).toContain('href="https://www.youtube.com/watch?v=dQw4w9WgXcQ"');
-      expect(html).toContain(">Docs walkthrough<");
+      expect(html).toContain('aria-label="Watch Docs walkthrough (youtube.com/watch?v=dQw4w9WgXcQ)"');
+      expect(html).not.toContain(">Docs walkthrough<");
       expect(html).toContain("An external video.");
     }],
     ["renders a link card (never an iframe) for a non-provider url", async () => {

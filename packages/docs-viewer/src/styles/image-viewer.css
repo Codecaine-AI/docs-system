@@ -1,4 +1,4 @@
-/* Inline image previews that open the full-screen viewer (image-viewer.tsx). */
+/* Inline image previews that open the full-screen viewer (image-viewer.ts). */
 .docs-image-expand-trigger {
   position: relative;
   display: block;
@@ -19,7 +19,18 @@
   width: 100%;
 }
 
+.docs-image-block > figcaption {
+  margin-top: var(--ds-space-2);
+  font-size: var(--ds-font-size-ui-md);
+  line-height: var(--ds-line-height-ui);
+  color: var(--docs-muted, var(--ds-light-color-text-muted));
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+  contain: inline-size;
+}
+
 .docs-image-expand-hint {
+  pointer-events: none;
   position: absolute;
   top: var(--ds-space-2);
   right: var(--ds-space-2);
@@ -32,7 +43,12 @@
   background: var(--docs-page, var(--ds-light-color-surface-page));
   color: var(--docs-ink, var(--ds-light-color-text-ink));
   opacity: 0;
-  transition: opacity 120ms var(--ds-motion-easing-decelerate);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .docs-image-expand-hint {
+    transition: opacity var(--ds-motion-duration-base) var(--ds-motion-easing-decelerate);
+  }
 }
 
 .docs-image-expand-trigger:hover .docs-image-expand-hint,

@@ -21,6 +21,7 @@ const block: DocBlock = {
     chartType: "bar",
     title: "Build time",
     summary: "Link is slowest.",
+    source: "Build logs",
     data: {
       categories: ["Compile", "Link"],
       series: [
@@ -46,6 +47,19 @@ const mount = async (context: DocBlockRenderContext = ctx, chart: DocBlock = blo
 };
 
 describe("chart block, live", () => {
+  test("only the two responsive plots are visual surfaces", async () => {
+    const { mounted } = await mount();
+    const surfaces = mounted.container.querySelectorAll("[data-visual-surface]");
+    expect(surfaces).toHaveLength(2);
+    for (const surface of surfaces) {
+      expect(surface.matches("[data-chart-plot]")).toBe(true);
+      expect(surface.querySelector("svg")).not.toBeNull();
+    }
+    for (const part of ["title", "summary", "legend", "source"]) {
+      expect(mounted.container.querySelector(`[data-chart-${part}]`)?.closest("[data-visual-surface]")).toBeNull();
+    }
+  });
+
   test("scene: a browser mount without interactiveCharts, as the static publish script runs it, stays static", async () => {
     const { mounted, mark, entry } = await mount({ ...ctx, interactiveCharts: undefined });
     await mounted.settle();

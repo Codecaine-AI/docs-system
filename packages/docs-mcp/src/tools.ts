@@ -98,13 +98,16 @@ const str = Type.String({ minLength: 1 });
 const id = Type.String({ pattern: "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,96}$" });
 const obj = (properties: Record<string, TSchema>) => Type.Object(properties, { additionalProperties: false });
 const record = Type.Record(Type.String(), Type.Unknown());
+const blockProps = Type.Record(Type.String(), Type.Unknown(), {
+  description: 'HTML takes {"html":"<div>Ready</div>"} with optional height and allowScripts. Omit title and caption. Video takes src or url and an optional caption. Omit title.',
+});
 const blockType = Type.Union(DOC_BLOCK_TYPES.map((type) => Type.Literal(type)));
 const delta = Type.Array(obj({ insert: Type.String(), attributes: Type.Optional(record) }), {
   description: "Literal text spans: markdown is not parsed, so `name` shows its backticks. Give inline code its own span with attributes { code: true }, or write the block's text with docs_write_text markdown.",
 });
 const opSchema = Type.Union([
-  obj({ type: Type.Literal("insertBlock"), blockId: id, parentId: id, index: Type.Integer({ minimum: 0 }), blockType, props: record, text: Type.Optional(delta) }),
-  obj({ type: Type.Literal("updateBlock"), blockId: id, props: Type.Optional(record), text: Type.Optional(Type.Union([delta, Type.Null()])) }),
+  obj({ type: Type.Literal("insertBlock"), blockId: id, parentId: id, index: Type.Integer({ minimum: 0 }), blockType, props: blockProps, text: Type.Optional(delta) }),
+  obj({ type: Type.Literal("updateBlock"), blockId: id, props: Type.Optional(blockProps), text: Type.Optional(Type.Union([delta, Type.Null()])) }),
   obj({ type: Type.Literal("deleteBlock"), blockId: id, mode: Type.Optional(Type.Union([Type.Literal("subtree"), Type.Literal("reparent")])) }),
   obj({ type: Type.Literal("moveBlock"), blockId: id, toParentId: id, toIndex: Type.Integer({ minimum: 0 }) }),
   obj({ type: Type.Literal("splitBlock"), blockId: id, offset: Type.Integer({ minimum: 0 }) }),
@@ -1049,7 +1052,7 @@ export function createDocsTools(context: DocsToolContext): DocsTool[] {
         });
       }, { mutating: true, outputSchema: previewOrEnvelopeSchema }),
     tool("docs_apply_ops", "Apply a batch of typed document operations atomically and immediately. Keeps block IDs stable. Invalid structure or a stale hash leaves the document unchanged. Use component tools for sidecars.", obj({ ...writeTarget, ops: Type.Array(opSchema, { minItems: 1, maxItems: 1000 }) }), (args, store, ctx) => apply(store, args, args.ops, ctx), { mutating: true, outputSchema: mutationEnvelopeSchema(["patch_id"]) }),
-    tool("docs_insert", "Insert a component block using registry defaults, returning its generated blockId. Supply initial props or markdown when useful, then edit using its component tools. Code and pseudocode text is stored verbatim.", obj({ ...writeTarget, parentId: id, index: Type.Integer({ minimum: 0 }), type: blockType, props: Type.Optional(record), markdown: Type.Optional(Type.String()) }), async (args, store, ctx) => {
+    tool("docs_insert", "Insert a component block using registry defaults, returning its generated blockId. Supply initial props or markdown when useful, then edit using its component tools. Code and pseudocode text is stored verbatim.", obj({ ...writeTarget, parentId: id, index: Type.Integer({ minimum: 0 }), type: blockType, props: Type.Optional(blockProps), markdown: Type.Optional(Type.String()) }), async (args, store, ctx) => {
       if (args.markdown !== undefined && !stateFor(args.type).carriesText) return failure("This component carries structured props, not markdown text.");
       const blockId = randomUUID();
       const verbatimText = args.type === "code" || args.type === "pseudocode";

@@ -1,21 +1,17 @@
 import { Component, Mount, UiSchema } from "@effect/ui";
 import { Html } from "@effect/ui/html";
 import { Effect, Schema } from "effect";
-import { FilmIcon, PlayIcon } from "../../effect-ui/icons";
+import { PlayIcon } from "../../effect-ui/icons";
 import {
   MEDIA_GHOST_BUTTON,
-  MEDIA_HEAD_CLASSES,
-  MEDIA_HEAD_TEXT,
   MEDIA_PANEL_CLASS,
   MEDIA_PANEL_FILL,
-  MediaHeadContent,
-  assetFileName,
 } from "./media-panel";
 
 export const VIDEO_LABEL = "Video";
 
 export const VIDEO_AGENT_DESCRIPTION =
-  "An embedded video, rendered from typed props: { src?: string; url?: string; title?: string; caption?: string }. `src` is a bundle-relative video asset (e.g. \"./assets/videos/demo.mp4\", played through a native <video controls> element via the host's asset resolver); `url` is an external video URL and WINS when both are set. The block renders as a titled panel: `title` (default \"Video\") heads it beside the provider, host, or file name. A url renders a link card (caption, the URL, and a Watch button) that opens the video in a new tab; for YouTube (youtube.com/watch?v=, youtu.be/, /shorts/), Vimeo, and Loom urls, Watch in the interactive app swaps the card for a privacy-friendly player iframe (youtube-nocookie.com/embed, player.vimeo.com/video, loom.com/embed), so nothing third-party loads until the reader asks. Any other url is never iframed. A src video shows its caption below the panel. Neither src nor url renders a missing-source placeholder.";
+  "An embedded video, rendered from typed props: { src?: string; url?: string; caption?: string }. `src` is a bundle-relative video asset (e.g. \"./assets/videos/demo.mp4\", played through a native <video controls> element via the host's asset resolver); `url` is an external video URL and WINS when both are set. Use caption for optional visible context. A url renders a link card (caption, the URL, and a Watch button) that opens the video in a new tab; for YouTube (youtube.com/watch?v=, youtu.be/, /shorts/), Vimeo, and Loom urls, Watch in the interactive app swaps the card for a privacy-friendly player iframe (youtube-nocookie.com/embed, player.vimeo.com/video, loom.com/embed), so nothing third-party loads until the reader asks. Any other url is never iframed. A src video shows its caption below the panel. Neither src nor url renders a missing-source placeholder.";
 
 type VideoEmbedProvider = "youtube" | "vimeo" | "loom";
 
@@ -101,26 +97,10 @@ export function parseVideoEmbed(rawUrl: string): VideoEmbed | null {
   return null;
 }
 
-/** Mono meta for the panel head: the provider, a host for any other url, the file name for src. */
-function videoMeta(url: string | undefined, embed: VideoEmbed | null, src: string | undefined) {
-  if (embed) return embed.provider;
-  if (url) {
-    try {
-      return new URL(url).hostname.replace(/^www\./, "");
-    } catch {
-      return undefined;
-    }
-  }
-  return src ? assetFileName(src) : undefined;
-}
-
 /** The URL as shown on the card: no scheme, no `www.` (the `title` keeps the full URL). */
 const displayUrl = (url: string) => url.replace(/^https?:\/\//i, "").replace(/^www\./i, "");
 
 /*
- * The video is one media panel (media-panel.ts): text-family tile, title and
- * mono provider / host / file name in the head. Class strings are shared by
- * both surfaces, since the editor's atom node view renders this component.
  * Every video knob keeps its LIGHT default as the literal fallback: `border` /
  * `borderWidth` / `radius` draw the panel frame, `margin` the block, and the
  * caption knobs set the caption line below the panel (a native player, or a
@@ -192,14 +172,16 @@ export const VideoBlock = Html.component({
       );
     }
 
+    const label = title?.trim() || caption?.trim() || (url ? `${VIDEO_LABEL}: ${url}` : VIDEO_LABEL);
     let captionBelow = caption;
     let body;
     if (url && embed && playing) {
       body = h.div.class("aspect-video w-full").children(
         h.iframe
           .attrs({
+            "data-visual-surface": "",
             src: embed.embedUrl,
-            title: title ?? `${VIDEO_LABEL}: ${url}`,
+            title: label,
             class: "block h-full w-full border-0",
             allow: "fullscreen; picture-in-picture; encrypted-media",
             allowfullscreen: "",
@@ -219,6 +201,7 @@ export const VideoBlock = Html.component({
       body = h.a
         .attrs({
           href: url,
+          "aria-label": title?.trim() ? `Watch ${label} (${displayUrl(url)})` : undefined,
           target: "_blank",
           rel: "noopener noreferrer",
           "data-video-link-card": "true",
@@ -247,19 +230,18 @@ export const VideoBlock = Html.component({
         );
     } else {
       body = h.video.attrs({
+        "data-visual-surface": "",
         src: resolvedSrc ?? src,
         controls: "",
         preload: "metadata",
         title,
+        "aria-label": label,
         class: "block h-auto w-full",
       });
     }
 
     return h.figure.attrs({ class: VIDEO_FIGURE_CLASSES, "data-docs-block-type": "video", "data-source-id": id }).children(
       h.div.attrs({ class: VIDEO_PANEL_CLASSES, "data-docs-media-panel": "" }).children(
-        h.div.class(`${MEDIA_HEAD_CLASSES} ${MEDIA_HEAD_TEXT}`).children(
-          MediaHeadContent(h, { icon: FilmIcon, title: title ?? VIDEO_LABEL, meta: videoMeta(url, embed, src) }),
-        ),
         body,
       ),
       captionBelow ? h.figcaption.class(VIDEO_CAPTION_CLASSES).children(captionBelow) : null,

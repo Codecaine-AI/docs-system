@@ -232,7 +232,7 @@ const Row = <M>(h: Html.H<M>, row: WorkflowTreeRow, rail: number): DocNode<M> =>
 export const WorkflowTreeBlock = <M>(h: Html.H<M>, props: WorkflowTreeProps) => {
   const layout = layoutWorkflowTree(props);
   const rail = railWidth(layout.laneCount);
-  return h.div.attrs({ "data-workflow-tree": "", "data-fam": "flow" }).children(
+  return h.div.attrs({ "data-workflow-tree": "", "data-visual-surface": layout.rows.length ? "" : undefined, "data-fam": "flow" }).children(
     h.el("style").children(WORKFLOW_TREE_STYLE),
     h.ol.attrs({ "data-wt-rows": "", "aria-label": WORKFLOW_TREE_LABEL }).children(...layout.rows.map((row) => Row(h, row, rail))),
   );

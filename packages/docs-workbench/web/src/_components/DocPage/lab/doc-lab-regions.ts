@@ -108,6 +108,8 @@ export function buildDocLabStagedRegions(
 			doc,
 			proposal.ops,
 			() => `docs-review-${proposal.transactionId}-${++reviewId}`,
+			// Preview a saved proposal with the same schema the server uses on acceptance.
+			{ storedProps: true },
 		);
 		if (!applied.ok) continue;
 		const afterDoc = applied.doc;

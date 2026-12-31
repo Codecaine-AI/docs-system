@@ -42,6 +42,8 @@ describe("ExpandableImage", () => {
     expect(dialog.textContent).toContain("Overview");
     const expanded = document.querySelector<HTMLImageElement>(".docs-image-expanded")!;
     expect(expanded.getAttribute("src")).toBe("/a.png");
+    expect(dialog.querySelectorAll("[data-visual-surface]")).toHaveLength(1);
+    expect(expanded.hasAttribute("data-visual-surface")).toBe(true);
     Object.defineProperty(expanded, "naturalWidth", { value: 1600 });
     Object.defineProperty(expanded, "naturalHeight", { value: 900 });
     expanded.dispatchEvent(new Event("load"));
@@ -96,7 +98,7 @@ describe("ExpandableImage", () => {
 });
 
 describe("image block", () => {
-  it("heads the image with only the image tile and an expand button, no caption or file name", async () => {
+  it("shows the caption below one picture button without a strip or filename", async () => {
     const document = {
       id: "doc",
       version: 1,
@@ -117,47 +119,63 @@ describe("image block", () => {
     unmount = mounted.unmount;
     const figure = mounted.container.querySelector<HTMLElement>('figure[data-block-id="image"]')!;
     expect(figure).not.toBeNull();
-    expect(figure.querySelector("figcaption")).toBeNull();
-    expect(figure.textContent).not.toContain("checkout-flow.png");
-    expect(figure.textContent).not.toContain("Checkout flow");
-    expect(figure.querySelector('img[alt="Checkout flow diagram"]')).not.toBeNull();
-    const head = figure.querySelector<HTMLElement>("[data-media-head]")!;
-    expect(head).not.toBeNull();
-    expect(head.querySelector("[data-media-tile]")).not.toBeNull();
-    expect(head.textContent).toBe("");
-    const expand = head.querySelector<HTMLButtonElement>("button[data-docs-image-expand]")!;
+    expect(figure.textContent).toBe("Checkout flow");
+    expect(figure.querySelectorAll("[data-visual-surface]")).toHaveLength(1);
+    expect(figure.querySelector("img[data-visual-surface]")).not.toBeNull();
+    expect(figure.querySelector("[data-media-head], [data-media-tile]")).toBeNull();
+    expect(figure.querySelectorAll("[data-docs-image-expand]")).toHaveLength(1);
+    const expand = figure.querySelector<HTMLButtonElement>("button[data-docs-image-expand]")!;
     expect(expand.getAttribute("aria-label")).toBe("Open Checkout flow in full-screen viewer");
-    // The head button is the only expand glyph; the image itself stays clickable.
-    expect(figure.querySelector(".docs-image-expand-hint")).toBeNull();
-    expect(figure.querySelectorAll("[data-docs-image-expand]")).toHaveLength(2);
+    expect(expand.querySelector('img[alt="Checkout flow diagram"]')).not.toBeNull();
+    expect(expand.querySelector('.docs-image-expand-hint[aria-hidden="true"]')).not.toBeNull();
+    expect(figure.querySelector(".docs-media-panel + figcaption")?.textContent).toBe("Checkout flow");
   });
 
-  it.each([["header", 0], ["image", 1]] as const)(
-    "returns focus to the %s button when Escape closes the viewer it opened",
-    async (_label, index) => {
-      const doc: DocDocument = {
-        schemaVersion: 1,
-        id: "doc",
-        root: "root",
-        blocks: {
-          root: { id: "root", type: "paragraph", props: {}, children: ["image"] },
-          image: { id: "image", type: "image", props: { src: "/overview.png", alt: "Overview" }, children: [] },
+  it("marks only the Markdown and nested block images inside a callout", async () => {
+    const doc: DocDocument = {
+      schemaVersion: 1,
+      id: "doc",
+      root: "root",
+      blocks: {
+        root: { id: "root", type: "paragraph", props: {}, children: ["note"] },
+        note: {
+          id: "note", type: "callout", props: { title: "Compare" }, children: ["image"],
+          text: [{ insert: "Before ![First](/before.png) and after" }],
         },
-      };
-      const mounted = await mountComponent(DocBlockRenderer, { document: doc });
-      unmount = mounted.unmount;
-      const opener = mounted.container.querySelectorAll<HTMLButtonElement>('button[aria-label="Open Overview in full-screen viewer"]')[index]!;
-      opener.focus();
-      opener.click();
-      await flush();
-      document.querySelector<HTMLButtonElement>('button[aria-label="Close image viewer"]')!.focus();
-      expect(dialogNamed("Overview image viewer")).toBeTruthy();
+        image: { id: "image", type: "image", props: { src: "/after.png", caption: "Second" }, children: [] },
+      },
+    };
+    const mounted = await mountComponent(DocBlockRenderer, { document: doc });
+    unmount = mounted.unmount;
+    const body = mounted.container.querySelector("[data-callout-body]")!;
+    expect(body.querySelector("p img[data-visual-surface]")).not.toBeNull();
+    expect(body.querySelector("figure img[data-visual-surface]")).not.toBeNull();
+    expect(mounted.container.querySelectorAll("[data-visual-surface]")).toHaveLength(2);
+  });
 
-      document.activeElement!.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
-      await flush();
+  it("returns focus to the picture when Escape closes the viewer", async () => {
+    const doc: DocDocument = {
+      schemaVersion: 1,
+      id: "doc",
+      root: "root",
+      blocks: {
+        root: { id: "root", type: "paragraph", props: {}, children: ["image"] },
+        image: { id: "image", type: "image", props: { src: "/overview.png", alt: "Overview" }, children: [] },
+      },
+    };
+    const mounted = await mountComponent(DocBlockRenderer, { document: doc });
+    unmount = mounted.unmount;
+    const opener = mounted.container.querySelector<HTMLButtonElement>('button[aria-label="Open Overview in full-screen viewer"]')!;
+    opener.focus();
+    opener.querySelector("img")!.click();
+    await flush();
+    document.querySelector<HTMLButtonElement>('button[aria-label="Close image viewer"]')!.focus();
+    expect(dialogNamed("Overview image viewer")).toBeTruthy();
 
-      expect(dialogNamed("Overview image viewer")).toBeNull();
-      expect(document.activeElement === opener).toBe(true);
-    },
-  );
+    document.activeElement!.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    await flush();
+
+    expect(dialogNamed("Overview image viewer")).toBeNull();
+    expect(document.activeElement === opener).toBe(true);
+  });
 });
