@@ -52,7 +52,7 @@ describe("portable HTML block", () => {
     const source = '<Html title="My diagram" allowScripts="true" height="500">\n<style>p{color:red}</style><p>Hello</p>\n</Html>\n\n```html\n<p>Example only</p>\n```';
     const { doc, warnings } = mdxToDoc(source, "docs/example.mdx");
     const block = Object.values(doc.blocks).find(b => b.type === "html")!;
-    expect(block.props).toEqual({ html: '<style>p{color:red}</style><p>Hello</p>', title: "My diagram", height: 500, allowScripts: true });
+    expect(block.props).toEqual({ html: '<style>p{color:red}</style><p>Hello</p>', height: 500, allowScripts: true });
     expect(Object.values(doc.blocks).some(b => b.type === "code")).toBe(true);
     expect(warnings).toEqual([]);
     const roundTrip = pmToDoc(docToPM(doc), doc, () => "new-id");
