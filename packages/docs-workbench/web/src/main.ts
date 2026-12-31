@@ -27,7 +27,7 @@ window.addEventListener("vite:preloadError", () => window.location.reload());
 // instead of blocking it; canvas and sequence embeds re-lay out when they arrive.
 void loadDocsFonts();
 
-// Code panes stay flat: the grain overlay is masked out over them.
+// Keep code and visual surfaces clear while prose retains the theme grain.
 installGrainCodeMask();
 
 Effect.runFork(Layer.launch(BrowserHost.mount(App, readAppBoot(IS_STATIC), document.getElementById("root")!)));

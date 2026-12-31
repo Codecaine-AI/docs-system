@@ -115,3 +115,30 @@ test.describe("touch diagram previews", () => {
     }
   });
 });
+
+test("grain stays on the caption and off the image after scrolling and resizing", async ({ page }) => {
+  await page.goto("/#/40-embeds");
+  const picture = page.getByRole("main").getByAltText("A doc.json box with arrows to two renders.");
+  const caption = page.locator(".docs-image-block figcaption");
+  await expect(page.locator(".docs-grain-layer")).toBeAttached();
+  // Make the grain visible even on white pixels, independent of theme contrast.
+  await page.addStyleTag({ content: ".docs-grain-layer { opacity: 1; mix-blend-mode: normal; }" });
+  await picture.evaluate((node: HTMLImageElement) => node.decode());
+  await page.evaluate(() => document.fonts.ready);
+  for (const width of [1400, 1100]) {
+    await page.setViewportSize({ width, height: 560 });
+    await caption.scrollIntoViewIfNeeded();
+    await expect(picture).toBeInViewport({ ratio: 0.9 });
+    // Wait for the resized mask to paint before capturing the first crop.
+    await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+    for (const target of [picture, caption]) {
+      // Compare the same crop with and without the overlay, away from rounded edges.
+      const box = (await target.boundingBox())!;
+      const clip = { x: Math.floor(box.x + box.width / 2) - 8, y: Math.floor(box.y + box.height / 2) - 4, width: 16, height: 8 };
+      const textured = await page.screenshot({ clip });
+      const clean = await page.screenshot({ clip, style: ".docs-grain-layer { opacity: 0 !important; }" });
+      const mask = await page.locator(".docs-grain-layer").evaluate(layer => layer.getAttribute("style"));
+      expect(textured.equals(clean), JSON.stringify({ width, box, clip, mask })).toBe(target === picture);
+    }
+  }
+});

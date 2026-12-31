@@ -1,10 +1,21 @@
 import { describe, expect, it } from "bun:test";
 import { grainMaskDeclarations, intersectRect } from "../_lib/grain-code-mask";
 
-describe("grain code-pane mask", () => {
-  it("drops the mask when no code pane is visible", () => {
+describe("grain surface mask", () => {
+  it("drops the mask when no surface is visible", () => {
     expect(grainMaskDeclarations([])).toBeNull();
     expect(grainMaskDeclarations([{ x: 0, y: 0, width: 0, height: 40 }])).toBeNull();
+  });
+
+  it("drops duplicate and contained holes while retaining a protruding child", () => {
+    const outer = { x: 10, y: 10, width: 200, height: 80 };
+    const mask = grainMaskDeclarations([
+      outer, outer,
+      { x: 15, y: 15, width: 195, height: 75 },
+      { x: 120, y: 15, width: 100, height: 75 },
+    ]);
+    expect(mask?.["mask-position"]).toBe("0 0, 10px 10px, 120px 15px");
+    expect(mask?.["mask-composite"]).toBe("subtract, add, add");
   });
 
   it("subtracts the union of the pane rects from a full layer", () => {
