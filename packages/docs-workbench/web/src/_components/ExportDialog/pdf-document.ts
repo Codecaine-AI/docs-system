@@ -287,7 +287,7 @@ const snapshotPage = (path: string, context: PrintContext) => Effect.gen(functio
       if (!result.ok) return yield* new PdfExportFailure({ message: `Invalid canvas in ${path}` });
       diagrams.set(key, {
         label: diagramLabel("canvas", undefined, result.document.title),
-        svg: renderDocumentToSvg(result.document, { fit: "content", padding: 24,
+        svg: renderDocumentToSvg(result.document, { fit: "frame", padding: 24,
           ...(typeof block.props.view === "string" ? { sectionId: block.props.view } : {}),
         }).svg,
       });

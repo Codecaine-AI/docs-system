@@ -1,5 +1,5 @@
-import { Mount, Subscription, UiSchema } from "@effect/ui";
-import { Html } from "@effect/ui/html";
+import { Command, Mount, Subscription, UiSchema } from "@effect/ui";
+import { Html, HtmlCommand } from "@effect/ui/html";
 import { Effect, Queue, Schema, Stream } from "effect";
 import { PlayIcon, SquareArrowOutUpRightIcon, SquareIcon } from "../../effect-ui/icons";
 import { flatView } from "../../effect-ui/view";
@@ -171,6 +171,10 @@ const appChanges = (host: AppEmbedHost, reference: AppEmbedRef) =>
       )
     ));
 
+// Only direct Start and Stop actions move focus. Refs resolve within this panel.
+const StartButton = Html.ref("StartButton", "button");
+const StopButton = Html.ref("StopButton", "button");
+
 const AppEmbedPanel = Html.component({
   name: "AppEmbedPanel",
   props: AppEmbedPanelProps,
@@ -182,9 +186,13 @@ const AppEmbedPanel = Html.component({
     // Resolve again: the app may have moved since this panel rendered.
     ClickedStart: ($) => {
       const start = $.props.host?.resolve($.props.reference);
-      return start ? $.evolve({ session: { initialSrc: start.src, src: start.src, reloads: 0 } }) : $.model;
+      return start
+        ? $.evolve({ session: { initialSrc: start.src, src: start.src, reloads: 0 } })
+          .run(Command.asNoop(HtmlCommand.focus(StopButton, () => null)))
+        : $.model;
     },
-    ClickedStop: ($) => $.evolve({ session: null }),
+    ClickedStop: ($) => $.evolve({ session: null })
+      .run(Command.asNoop(HtmlCommand.focus(StartButton, () => null))),
     StartedOtherEmbed: ($) => $.evolve({ session: null }),
     // A change re-resolves and sets the frame's src again, which reloads it.
     ChangedApp: ($) => {
@@ -225,6 +233,7 @@ const AppEmbedPanel = Html.component({
     }
 
     const startButton = h.button
+      .ref(StartButton)
       .attrs({ type: "button", class: APP_EMBED_START_CLASSES, "aria-label": `Start ${label}` })
       .on("click", AppEmbedPanelMessage.ClickedStart())
       .children(PlayIcon(h, { size: 14, "stroke-width": 2, "aria-hidden": "true" }), "Start");
@@ -245,6 +254,7 @@ const AppEmbedPanel = Html.component({
                   .attrs({ href: session.src, target: "_blank", rel: "noopener noreferrer", class: APP_EMBED_BUTTON_CLASSES })
                   .children(SquareArrowOutUpRightIcon(h, { size: 12, "stroke-width": 2, "aria-hidden": "true" }), "Open in new window"),
                 h.button
+                  .ref(StopButton)
                   .attrs({ type: "button", class: APP_EMBED_BUTTON_CLASSES })
                   .on("click", AppEmbedPanelMessage.ClickedStop())
                   .children(SquareIcon(h, { size: 12, "stroke-width": 2, "aria-hidden": "true" }), "Stop"),

@@ -47,6 +47,12 @@
 }
 
 @media (any-pointer: coarse), (hover: none) {
+  .docs-html-block [data-docs-viewer] button {
+    min-width: var(--ds-space-12);
+    min-height: var(--ds-space-12);
+    justify-content: center;
+  }
+
   .docs-html-expand {
     width: var(--ds-space-12);
     height: var(--ds-space-12);

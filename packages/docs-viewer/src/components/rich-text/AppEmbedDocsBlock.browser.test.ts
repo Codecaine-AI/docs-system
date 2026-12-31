@@ -22,33 +22,43 @@ test("one live app per window, reloads on a host change, and nothing left after 
   expect(await state("third")).toBe("unavailable")
   expect(await embed("third").textContent()).toContain("App not available here")
 
-  await embed("first").getByRole("button", { name: "Start First" }).click()
+  expect(await page.evaluate(() => document.activeElement === document.body)).toBe(true)
+  await embed("first").getByRole("button", { name: "Start First" }).press("Enter")
   await eventually(() => state("first"), (value) => value === "live")
+  expect(await embed("first").getByRole("button", { name: "Stop" }).evaluate((button) => button === document.activeElement)).toBe(true)
+  expect(await embed("first").locator("iframe").getAttribute("sandbox")).toBe("allow-scripts allow-pointer-lock allow-downloads")
   const appFrame = () => page.frames().find((frame) => frame.url().startsWith("data:text/html")) as Frame
   await eventually(async () => appFrame()?.locator("#app").textContent(), (text) => text === "App graph v0")
   expect(await call("appListeners", "graph")).toBe(1)
 
   // The host reports a change: the same frame loads the new src.
   await embed("first").locator("iframe").evaluate((element) => ((element as unknown as { __mark: string }).__mark = "same"))
+  const firstOpen = embed("first").getByRole("link", { name: "Open in new window" })
+  await firstOpen.focus()
   await call("changeApp", "graph")
   await eventually(async () => appFrame()?.locator("#app").textContent(), (text) => text === "App graph v1")
   expect(await embed("first").locator("iframe").evaluate((element) => (element as unknown as { __mark?: string }).__mark)).toBe("same")
-  expect(await embed("first").getByRole("link", { name: "Open in new window" }).getAttribute("href")).toContain("v1")
+  expect(await firstOpen.getAttribute("href")).toContain("v1")
+  expect(await firstOpen.evaluate((link) => link === document.activeElement)).toBe(true)
 
   // Starting the second stops the first.
-  await embed("second").getByRole("button", { name: "Start Second" }).click()
+  const secondStart = embed("second").getByRole("button", { name: "Start Second" })
+  await secondStart.press("Space")
   await eventually(() => state("second"), (value) => value === "live")
   await eventually(() => state("first"), (value) => value === "idle")
   expect(await page.locator("iframe").count()).toBe(1)
   expect(await call("appListeners", "graph")).toBe(0)
   expect(await call("appListeners", "board")).toBe(1)
 
+  const secondStop = embed("second").getByRole("button", { name: "Stop" })
+  expect(await secondStop.evaluate((button) => button === document.activeElement)).toBe(true)
   const open = embed("second").getByRole("link", { name: "Open in new window" })
   await open.focus()
   await page.keyboard.press("Tab")
-  expect(await embed("second").getByRole("button", { name: "Stop" }).evaluate((button) => button === document.activeElement)).toBe(true)
+  expect(await secondStop.evaluate((button) => button === document.activeElement)).toBe(true)
   await page.keyboard.press("Space")
   await eventually(() => state("second"), (value) => value === "idle")
+  expect(await secondStart.evaluate((button) => button === document.activeElement)).toBe(true)
   expect(await call("appListeners", "board")).toBe(0)
 
   await embed("first").getByRole("button", { name: "Start First" }).click()

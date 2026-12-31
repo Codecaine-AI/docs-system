@@ -168,6 +168,17 @@ describe("PDF print document", () => {
     }
   });
 
+  test("a canvas view prints its section label once inside the drawing", async () => {
+    const canvas = await Bun.file(new URL("../../../../../e2e/fixtures/corpus/40-embeds/assets/canvases/interaction-surfaces.canvas.json", import.meta.url)).json();
+    const props = { src: "./assets/canvases/interaction-surfaces.canvas.json", view: "one-state-two-readers" };
+    serve({ guide: page({ board: { id: "board", type: "canvas", props, children: [] } }) }, async () => Response.json({ canvas }));
+    const html = new DOMParser().parseFromString(await buildPdfHtml("guide", createPrintContext()), "text/html");
+    const figure = html.querySelector("figure")!;
+    expect(figure.getAttribute("aria-label")).toBe("One state, two readers");
+    expect(figure.querySelector("figcaption")).toBeNull();
+    expect(figure.querySelector(".pdf-diagram svg")?.textContent?.match(/ONE STATE, TWO READERS/g)).toHaveLength(1);
+  });
+
   test("a sequence without a block title keeps its sidecar name off the drawing", async () => {
     const block = sequenceBlock("first", "a.sequence.json");
     serve({ guide: page({ first: { ...block, props: { src: block.props.src } } }) });

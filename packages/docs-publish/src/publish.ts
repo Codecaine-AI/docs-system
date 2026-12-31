@@ -86,7 +86,7 @@ const renderPost = Effect.fnUntraced(function* (root: string, post: PostInput, d
     const label = diagramLabel(kind, title, sidecar.title);
     let rendered;
     if (canvas?.ok) {
-      rendered = renderDocumentToSvg(canvas.document, {fit:'content', ...(view ? {sectionId:view} : {}), padding:24});
+      rendered = renderDocumentToSvg(canvas.document, {fit:'frame', ...(view ? {sectionId:view} : {}), padding:24});
     } else {
       const drawing = sequenceDrawing(sidecar as SequenceDocument);
       rendered = {...layoutSequence(drawing), svg:renderSequenceSvgString(drawing)};

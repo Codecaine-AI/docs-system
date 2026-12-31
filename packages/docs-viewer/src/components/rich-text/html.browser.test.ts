@@ -109,6 +109,14 @@ test("touch readers can tap Expand in the margin on a narrow dark page without h
     expect(target.x).toBeGreaterThanOrEqual(drawing.x + drawing.width)
     expect(target.x + target.width).toBeLessThanOrEqual(touch.viewportSize()!.width)
     await expand.tap()
+    const buttons = touch.locator("[data-docs-viewer] button")
+    await eventually(() => buttons.count(), (count) => count === 5)
+    for (const button of await buttons.all()) {
+      // Measure the tap target after the viewer has scaled up from its inline bounds.
+      const box = (await eventually(() => button.boundingBox(), rect => !!rect && rect.width >= 44 && rect.height >= 44))!
+      expect(box.height).toBeGreaterThanOrEqual(44)
+      expect(box.width).toBeGreaterThanOrEqual(44)
+    }
     await touch.getByRole("button", { name: "Close HTML viewer" }).tap()
     await eventually(() => expand.evaluate((button) => button === document.activeElement), Boolean)
   } finally {

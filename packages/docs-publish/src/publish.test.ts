@@ -109,6 +109,28 @@ test('diagrams publish as fitted images without a source-download placeholder',(
  expect(svg).toMatch(/<style>@font-face\{font-family:"Inter";font-style:normal;font-weight:400;src:url\(data:font\/woff2;base64,/);
 });
 
+test('a canvas view keeps its section label in the drawing and crops away other sections',()=>{
+ const sidecar=readFileSync(new URL('../../../e2e/fixtures/corpus/40-embeds/assets/canvases/interaction-surfaces.canvas.json',import.meta.url),'utf8');
+ writeFileSync(join(root,'post/canvas.json'),sidecar);
+ fixture({id:'body',type:'canvas',props:{src:'./canvas.json',view:'human-surface'},children:[]});
+ const result=publishCollection({root,posts:[post]});
+ const figure=new DOMParser().parseFromString(result.posts[0]!.html,'text/html').querySelector('figure[data-docs-diagram="canvas"]')!;
+ const link=figure.querySelector('a')!;
+ const image=link.querySelector('img')!;
+ expect(figure.getAttribute('data-view')).toBe('human-surface');
+ expect(figure.textContent?.trim()).toBe('');
+ expect(link.getAttribute('aria-label')).toBe('Enlarge One state, two readers');
+ expect(link.getAttribute('href')).toBe(image.getAttribute('src'));
+ const file=(url:string)=>new TextDecoder().decode(result.files.get(url.replace(/^\/blog\//,'')));
+ expect(file(figure.getAttribute('data-src')!)).toBe(sidecar);
+ const svg=new DOMParser().parseFromString(file(image.getAttribute('src')!),'image/svg+xml');
+ const labels=Array.from(svg.querySelectorAll('text'),node=>node.textContent);
+ expect(labels.filter(label=>label==='HUMAN SURFACE')).toHaveLength(1);
+ expect(labels).toContain('Direct manipulation');
+ expect(labels).not.toContain('AGENT SURFACE');
+ expect(labels).not.toContain('ONE STATE, TWO READERS');
+});
+
 test.each([
  {blockTitle:'Sign in', sidecarTitle:'Login flow', label:'Sign in'},
  {blockTitle:undefined, sidecarTitle:'Login flow', label:'Login flow'},

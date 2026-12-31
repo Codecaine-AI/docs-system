@@ -71,7 +71,15 @@ describe("AppEmbedBlock", () => {
     const container = await mount(appHost.value);
     button(container, "Start Map").click();
     await flush();
-    await appHost.removeApp();
+    const outside = document.createElement("button");
+    document.body.append(outside);
+    try {
+      outside.focus();
+      await appHost.removeApp();
+      expect(document.activeElement).toBe(outside);
+    } finally {
+      outside.remove();
+    }
     expect(state(container)).toBe("unavailable");
     expect(container.querySelector("iframe")).toBeNull();
     expect(appHost.listeners.size).toBe(0);

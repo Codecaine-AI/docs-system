@@ -10,14 +10,17 @@ import { join } from 'node:path';
 import { eventually, openBrowserCheck, type BrowserCheck } from '../../docs-viewer/src/effect-ui/testing/browser-check';
 
 // The expansion rule as styles.css ships it, and the few layout rules the viewers need without the Tailwind build.
-const expansionRule = readFileSync(join(import.meta.dir, 'styles.css'), 'utf8').match(/^\[data-docs-expansion\][^\n]*$/m)?.[0] ?? '';
+const publishedStyles = readFileSync(join(import.meta.dir, 'styles.css'), 'utf8');
+const diagramStyles = publishedStyles.split('\n').filter(line => line.startsWith('.docs-article ') && line.includes('.docs-diagram-preview img')).join('\n');
+const expansionRule = publishedStyles.match(/^\[data-docs-expansion\][^\n]*$/m)?.[0] ?? '';
 const css = `${expansionRule}
+  ${diagramStyles}
   ${readFileSync(new URL('../../docs-viewer/src/styles/diagram.css', import.meta.url), 'utf8')}
   .fixed { position: fixed; } .inset-\\[var\\(--docs-viewer-inset\\,0\\)\\] { inset: 0; }
   .flex { display: flex; } .flex-col { flex-direction: column; } .flex-1 { flex: 1 1 0%; } .min-h-0 { min-height: 0; }
   .relative { position: relative; } .absolute { position: absolute; } .inset-0 { inset: 0; }
   .docs-sequence-dialog { position: fixed; inset: 0; margin: 0; width: auto; height: auto; }`;
-const body = `<article>
+const body = `<article class="docs-article">
   <figure data-docs-diagram="canvas" data-title="Sheet"><a id="canvas-preview" class="docs-diagram-preview" href="#canvas" aria-label="Enlarge Sheet"><img alt="Sheet" width="10" height="10"><span class="docs-diagram-expand" aria-hidden="true"></span></a></figure>
   <figure data-docs-diagram="sequence" data-title="Login"><a id="sequence-preview" class="docs-diagram-preview" href="#sequence" aria-label="Enlarge Login"><img alt="Login" width="10" height="10"><span class="docs-diagram-expand" aria-hidden="true"></span></a></figure>
   <button id="image-preview" type="button" data-docs-image-expand="" data-src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" data-alt="A photo" data-title="Photo">photo</button>
@@ -28,6 +31,21 @@ beforeAll(async () => {
   check = await openBrowserCheck({ page: join(import.meta.dir, '__browser__/docs-expansion.page.ts'), css, body });
 }, 60_000);
 afterAll(() => check?.close());
+
+test('a tall published sequence fits the reader height limit without stretching', async () => {
+  const image = check.page.locator('#sequence-preview img');
+  const size = await image.evaluate(async node => {
+    const tall = new Image();
+    tall.src = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="100" height="2000"/>');
+    await tall.decode();
+    node.after(tall);
+    const result = { height: tall.getBoundingClientRect().height, fit: getComputedStyle(tall).objectFit, viewport: innerHeight };
+    tall.remove();
+    return result;
+  });
+  expect(size.height).toBeCloseTo(Math.min(420, size.viewport * 0.55), 1);
+  expect(size.fit).toBe('contain');
+});
 
 type Counts = { nodes: number; connected: number; timers: number };
 
