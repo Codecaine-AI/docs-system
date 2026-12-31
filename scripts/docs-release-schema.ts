@@ -22,6 +22,7 @@ const Matrix = Schema.Struct({
   candidateRevision: Revision,
   cells: Schema.Array(Schema.Struct({
     editor: Generation, server: Generation, passed: Schema.Boolean,
+    cut: Schema.Literals(["protected", "capable", "saved", "unverified"]),
     paste: Schema.Literals(["preserved", "lost-text", "rejected", "unverified"]),
   })),
 });
@@ -33,6 +34,8 @@ type Matrix = typeof Matrix.Type;
 const singleForm = "e927bd530adf8b34debdee85368d552ae303802f6dce765a9e4f93c57b936b62";
 const splitForms = "73f85062b9a0a39a6aab9bdba0f1f1ab3e626c66c4f65f5fa123833c5d9eaf4a";
 const editorCarry = "3d4e1f29cf940dd800469c87d97d3e407914974ac3ee270c42c4b8e8b4174371";
+
+const guardedCuts = "b39a9f6c5e7746b1b5d30fc466fbaf348473b5d87e03dd57f05cb2f2dc25990f";
 
 function comparePair(old: Snapshot, next: Snapshot) {
   const changes: string[] = [];
@@ -46,6 +49,8 @@ function comparePair(old: Snapshot, next: Snapshot) {
       changes.push("Separate stored and writable forms.");
     } else if ([singleForm, splitForms].includes(old.writePolicy) && next.writePolicy === editorCarry) {
       changes.push("Editors can carry stored fields. Fresh authoring uses the writable form.");
+    } else if ([singleForm, splitForms, editorCarry].includes(old.writePolicy) && next.writePolicy === guardedCuts) {
+      changes.push("Preserve stored fields and refuse destructive cuts from older editors.");
     } else blockers.push("Unknown change to write validation.");
   }
 
@@ -125,6 +130,11 @@ function requireMatrix(matrix: Matrix, candidate: Snapshot, pending: Set<string>
     .map(cell => `${cell.editor} editor / ${cell.server} server: ${cell.paste}`).sort();
   if (pasteFailures.length) {
     return `${baselineRevision}: cross-page paste failed (${pasteFailures.join(", ")}).`;
+  }
+  if (cells.some(cell => cell.editor === "old" && cell.server === "new"
+    ? cell.cut !== "protected" && cell.cut !== "capable"
+    : cell.cut !== "saved")) {
+    return `${baselineRevision}: missing or unsafe media cut evidence.`;
   }
   if (cells.length !== 4 || pairs.size !== 4 || cells.some(cell => !cell.passed)) {
     return `${baselineRevision}: all four distinct editor/server pairs must pass.`;

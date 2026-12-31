@@ -62,6 +62,7 @@ export type ApplyDocOpsResult =
       ok: false;
       status: number;
       detail: string;
+      code?: "media_preservation_required";
       current_hash?: string;
       expected_hash?: string;
       issues?: unknown;
@@ -77,6 +78,17 @@ export const PAGE_HASH_REQUIRED = "This docs server requires the page hash: read
  */
 export function pageHashRequired(env: NodeJS.ProcessEnv = process.env): boolean {
   return env.CODECAINE_DOCS_REQUIRE_HASH === "1";
+}
+
+/** Older clipboards can drop these fields on paste, after a cut already saved. */
+function losesSavedMediaText(before: DocDocument, after: DocDocument): boolean {
+  return Object.values(before.blocks).some(({ id, type, props }) => {
+    if (type !== "html" && type !== "video") return false;
+    const next = after.blocks[id];
+    const retained = next?.type === type ? next.props : undefined;
+    return (props.title !== undefined && retained?.title !== props.title)
+      || (type === "html" && props.caption !== undefined && retained?.caption !== props.caption);
+  });
 }
 
 /** A page write the page history or the docs-root chokepoint refused. The save fails with this status and message. */
@@ -128,6 +140,8 @@ export async function applyDocOpsToBundle(
     validateProps?: boolean;
     /** Editor saves and accepted proposals may carry stored values, even under a new id. */
     storedProps?: boolean;
+    /** Only editor saves from tabs without lossless media copy and paste. */
+    protectSavedMediaText?: boolean;
     lintPhase?: "draft" | "complete";
     normalize?: boolean;
     onWritten?: (rollback: () => Promise<string | undefined>) => void;
@@ -213,6 +227,17 @@ export async function applyDocOpsToBundle(
       validated = validateDocDocument(normalized.doc);
       if (!validated.ok) return { ok: false, status: 422, detail: "Title cleanup produced an invalid document; save rejected.", issues: validated.issues };
       inverse = [...normalized.inverse, ...inverse];
+    }
+
+    // Compare the complete batch under the same lock as the write. Removing
+    // a parent can drop media without ever naming it in an operation.
+    if (options?.protectSavedMediaText && losesSavedMediaText(loaded.document, validated.document)) {
+      return {
+        ok: false,
+        status: 422,
+        code: "media_preservation_required",
+        detail: "This tab can lose media titles or captions. Nothing was saved. Undo the media change, save your other edits, then refresh the tab.",
+      };
     }
     const normalization = normalizationOps.length ? {
       ops: normalizationOps,

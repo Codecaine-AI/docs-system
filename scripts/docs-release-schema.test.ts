@@ -33,7 +33,8 @@ function matrix(old = baseline) {
   const versions = ["old", "new"] as const;
   return {
     baselineRevision: old.revision, candidateRevision: candidate.revision,
-    cells: versions.flatMap(editor => versions.map(server => ({ editor, server, passed: true, paste: "preserved" as const }))),
+    cells: versions.flatMap(editor => versions.map(server => ({ editor, server, passed: true,
+      cut: editor === "old" && server === "new" ? "protected" as const : "saved" as const, paste: "preserved" as const }))),
   };
 }
 
@@ -100,6 +101,19 @@ test("the reviewed single-form to carry transition is directional, and conflicts
   expect(compare(next, [seal({ ...before, revision: next.revision })], []).classification).toBe("blocked");
 });
 
+test("only reviewed policies can advance to guarded cuts", () => {
+  const guarded = seal({ ...candidate, writePolicy: "b39a9f6c5e7746b1b5d30fc466fbaf348473b5d87e03dd57f05cb2f2dc25990f" });
+  for (const writePolicy of [
+    "e927bd530adf8b34debdee85368d552ae303802f6dce765a9e4f93c57b936b62",
+    "73f85062b9a0a39a6aab9bdba0f1f1ab3e626c66c4f65f5fa123833c5d9eaf4a",
+    "3d4e1f29cf940dd800469c87d97d3e407914974ac3ee270c42c4b8e8b4174371",
+  ]) {
+    const source = seal({ ...baseline, writePolicy });
+    expect(compare(guarded, [source], []).classification).toBe("compatible-reader-first");
+    expect(compare(source, [guarded], []).classification).toBe("blocked");
+  }
+});
+
 test("an optional property can narrow a previously unrestricted action", () => {
   const action = candidate.actions["canvas.addObject"]!;
   const params = { ...action.params, properties: { ...action.params.properties, note: { type: "string" } } };
@@ -161,6 +175,8 @@ test("matrix rows must be unique, successful and tied to the exact two revisions
   const pass = matrix();
   for (const invalid of [
     [pass, pass],
+    [{ ...pass, cells: pass.cells.map(cell => ({ ...cell, cut: "saved" as const })) }],
+    [{ ...pass, cells: pass.cells.map(cell => ({ ...cell, cut: "protected" as const })) }],
     [matrix(another)],
     [{ ...pass, candidateRevision: another.revision }],
     [{ ...pass, cells: pass.cells.slice(1) }],

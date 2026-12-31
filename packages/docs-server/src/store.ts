@@ -208,6 +208,7 @@ export interface DocsStore {
     expectedHash?: string,
     sessionId?: string,
     source?: DocWriteSource,
+    preservesMediaText?: boolean,
   ): Promise<ApplyDocOpsResult>;
   stageProposal(path: string, input: StageBundleProposalInput, source?: DocWriteSource): Promise<StageBundleProposalResult>;
   acceptProposal(
@@ -694,8 +695,11 @@ export function createDocsStore(docsRoot: string, options: { exclude?: readonly 
     readAsset: (path) => readDocAsset(root, path),
     backlinks: async (target) => queryInboundTolerant(await getBacklinksDb(root), target),
 
-    applyDocOps: (path, ops, expectedHash, sessionId, source = "author") =>
-      applyDocOpsToBundle(root, path, ops, expectedHash, sessionId, { storedProps: source === "editor" }),
+    applyDocOps: (path, ops, expectedHash, sessionId, source = "author", preservesMediaText) =>
+      applyDocOpsToBundle(root, path, ops, expectedHash, sessionId, {
+        storedProps: source === "editor",
+        protectSavedMediaText: source === "editor" && preservesMediaText !== true,
+      }),
     stageProposal: (path, input, source = "author") =>
       stageBundleProposal(root, path, { ...input, [carriedBlockProps]: source === "editor" }),
     acceptProposal: (path, proposalId, input) =>

@@ -181,6 +181,8 @@ export async function applyDocOps(
   return postJson(`api/ops`, {
     path: bundlePathOf(path),
     ops: await editorOps(ops),
+    // A cut can save before paste. Older servers ignore this request field.
+    preserves_media_text: true,
     expected_hash: expectedHash,
     session_id: getSessionId(),
   });

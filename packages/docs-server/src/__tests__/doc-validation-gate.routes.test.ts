@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 
 import { getBacklinksDb, hasBacklinksDb } from "../backlinks-cache";
+import { listDocVersions } from "../doc-history";
 import { createDocsRoutes } from "../routes";
 import { createDocsStore } from "../store";
 
@@ -90,7 +91,7 @@ describe("doc.json write gate (validateDocDocument before persist)", () => {
       blocks: { ...GUIDE_DOC.blocks, root: { ...GUIDE_DOC.blocks.root, children: ["h1", "v"] }, v: visual },
     }));
     const save = async (...ops: unknown[]) => postJson("/api/ops", {
-      path: "guide", expected_hash: await docHash("guide"), ops,
+      path: "guide", expected_hash: await docHash("guide"), preserves_media_text: true, ops,
     });
     const insert = { type: "insertBlock", blockType, props, parentId: "root", blockId: "v", index: 1 };
     expect((await save({ ...insert, blockId: "copy" })).status).toBe(200);
@@ -107,6 +108,59 @@ describe("doc.json write gate (validateDocDocument before persist)", () => {
     expect(blocks.v.props).toEqual(props);
     expect(blocks.copy.props).toEqual(props);
     expect(blocks.h1.text).toEqual(text);
+  });
+
+  test.each([
+    { type: "html", key: "title", props: { html: "<p>Map</p>", title: "HTML diagram" } },
+    { type: "html", key: "caption", props: { html: "<p>Map</p>", caption: "  North\n  " } },
+    { type: "video", key: "title", props: { url: "https://vimeo.com/76979871", title: "At dawn" } },
+  ])("an older tab cannot cut or overwrite a saved $type $key, even through a parent", async ({ type, key, props }) => {
+    const file = join(docsRoot, "guide", "doc.json");
+    const original = {
+      ...GUIDE_DOC,
+      blocks: {
+        ...GUIDE_DOC.blocks,
+        root: { ...GUIDE_DOC.blocks.root, children: ["h1", "parent"] },
+        parent: { id: "parent", type: "paragraph", props: {}, children: ["media"] },
+        media: { id: "media", type, props, children: [] },
+      },
+    };
+    await writeFile(file, JSON.stringify(original));
+    const hash = await docHash("guide");
+    const edit = { type: "updateBlock", blockId: "h1", text: [{ insert: "Pending Text" }] };
+    const cut = { type: "deleteBlock", blockId: "media" };
+    const save = (ops: unknown[], preserves_media_text?: boolean) =>
+      postJson("/api/ops", { path: "guide", expected_hash: hash, ops, preserves_media_text });
+    for (const change of [
+      cut,
+      { type: "deleteBlock", blockId: "parent" },
+      { type: "updateBlock", blockId: "media", props: { [key]: null } },
+      { type: "updateBlock", blockId: "media", props: { [key]: "" } },
+    ]) {
+      const refused = await save([edit, change]);
+      expect(refused.status).toBe(422);
+      expect(await refused.json()).toMatchObject({ code: "media_preservation_required" });
+    }
+    expect((await save([cut], false)).status).toBe(422);
+    expect(await readFile(file, "utf8")).toBe(JSON.stringify(original));
+    expect(await listDocVersions(docsRoot, "guide")).toEqual([]);
+    expect(await docHash("guide")).toBe(hash);
+
+    // A parent deletion that keeps its children is safe. Check the final
+    // document, even when the batch briefly removes a protected property.
+    const saved = await save([
+      edit,
+      { type: "deleteBlock", blockId: "parent", mode: "reparent" },
+      { type: "updateBlock", blockId: "media", props: { [key]: null } },
+      { type: "updateBlock", blockId: "media", props },
+    ]);
+    expect(saved.status).toBe(200);
+    const reopened = await (await get("/api/bundle?path=guide")).json();
+    expect(reopened.doc.blocks.media.props).toEqual(props);
+    expect(reopened.doc.blocks.h1.text).toEqual(edit.text);
+    expect(reopened.doc.blocks.root.children).toEqual(["h1", "media"]);
+    // A change since the tab read the page still takes the normal conflict path.
+    expect((await save([cut])).status).toBe(409);
   });
 
   test("the old slash command and an identical cross-page paste have no provenance on the wire", async () => {

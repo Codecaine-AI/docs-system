@@ -291,6 +291,55 @@ describe("static doc page", () => {
 });
 
 describe("edit mode save loop", () => {
+  it.each(["older", "current"])("a cut with pending text keeps the draft or saves the whole batch (%s tab)", async (tab) => {
+    const path = `media-cut-${tab}`;
+    const page = docJson(path, "Map", "First stop.");
+    const props = { html: "<p>Map</p>", title: "HTML diagram", caption: "North road" };
+    page.blocks["root-1"].children.push("map");
+    const map = { id: "map", type: "html", props, children: [] };
+    await mkdir(join(docsRoot, path));
+    await writeFile(join(docsRoot, path, "doc.json"), JSON.stringify({ ...page, blocks: { ...page.blocks, map } }));
+    const original = await getBundle(path);
+    const routed = globalThis.fetch;
+    if (tab === "older") {
+      // Reproduce the request an already open tab sends to the upgraded server.
+      globalThis.fetch = ((input: RequestInfo | URL, init?: RequestInit) => {
+        if (String(input) !== "api/ops" || typeof init?.body !== "string") return routed(input, init);
+        const body = JSON.parse(init.body);
+        delete body.preserves_media_text;
+        return routed(input, { ...init, body: JSON.stringify(body) });
+      }) as typeof fetch;
+    }
+    try {
+      let editor: Editor | null = null;
+      await renderDocPage(path, { onEditorReady: e => (editor = e), autoSaveDelayMs: NEVER_AUTOSAVE_MS });
+      await waitFor(() => expect(editor).toBeTruthy());
+      editor!.commands.insertContentAt(2, "Pending ");
+      const doc = editor!.state.doc;
+      const from = doc.child(0).nodeSize;
+      expect(doc.child(1).type.name).toBe("docHtml");
+      editor!.commands.deleteRange({ from, to: from + doc.child(1).nodeSize });
+      await waitFor(() => expect(saveStateAttr()).toBe("dirty"));
+      pressSaveShortcut();
+
+      if (tab === "older") {
+        await screen.findByText(/Undo the media change/);
+        expect(saveStateAttr()).toBe("error");
+        expect(editor!.getText()).toContain("Pending First stop.");
+        expect(await getBundle(path)).toEqual(original);
+        expect(editor!.commands.undo()).toBe(true);
+        pressSaveShortcut();
+      }
+      await waitFor(() => expect(saveStateAttr()).toBe("saved"));
+      const reloaded = await getBundle(path);
+      expect(reloaded.doc).toMatchObject({ blocks: { "para-1": { text: [{ insert: "Pending First stop." }] } } });
+      if (tab === "older") expect(reloaded.doc).toMatchObject({ blocks: { map } });
+      else expect(reloaded.doc).not.toHaveProperty("blocks.map");
+    } finally {
+      globalThis.fetch = routed;
+    }
+  });
+
   it("shows the rejected op path and validation message instead of only the generic detail", async () => {
     let editor: Editor | null = null;
     await renderDocPage("67-invalid-props", {

@@ -56,10 +56,18 @@ test("pasting saved HTML and video into another page keeps the text after autosa
   await page.keyboard.press("ControlOrMeta+a");
   await page.keyboard.press("ControlOrMeta+c");
   await page.goto("/#/media-target");
-  await editor.getByText("First stop.").click();
-  await page.keyboard.press("End");
+  const first = editor.getByRole("paragraph").filter({ hasText: "First stop." });
+  await first.scrollIntoViewIfNeeded();
+  const point = await first.evaluate(element => {
+    const range = document.createRange();
+    range.selectNodeContents(element);
+    const last = Array.from(range.getClientRects()).at(-1)!;
+    return { x: last.right + 1, y: last.top + last.height / 2 };
+  });
+  await page.mouse.click(point.x, point.y);
   const pasted = await autosave(page, () => page.keyboard.press("ControlOrMeta+v"));
   expect(pasted.map(block => block.type)).toEqual(["paragraph", "html", "video", "paragraph"]);
+  expect(pasted[0]!.text).toEqual([{ insert: "First stop." }]);
   expect(pasted[1]!.props).toEqual(html);
   expect(pasted[2]!.props).toEqual(video);
   await page.reload();

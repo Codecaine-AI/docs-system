@@ -53,6 +53,8 @@ async function serve(cwd, scratch) {
       doc.blocks[id] = { id, ...block, children: [] };
       doc.blocks.root.children.unshift(id);
     }
+    await mkdir(join(docs, editor + "-cut"), { recursive: true });
+    await writeFile(join(docs, editor + "-cut", "doc.json"), JSON.stringify({ ...doc, id: editor + "-cut" }));
     await mkdir(join(docs, editor), { recursive: true });
     await writeFile(join(docs, editor, "doc.json"), JSON.stringify(doc));
   }
@@ -75,6 +77,19 @@ async function serve(cwd, scratch) {
   });
 }
 
+async function focusEnd(page, paragraph) {
+  // Click just after the last character. A synthetic selection can race
+  // the editor's own selection update and split the original paragraph.
+  await paragraph.scrollIntoViewIfNeeded();
+  const point = await paragraph.evaluate(element => {
+    const range = document.createRange();
+    range.selectNodeContents(element);
+    const last = Array.from(range.getClientRects()).at(-1);
+    return { x: last.right + 1, y: last.top + last.height / 2 };
+  });
+  await page.mouse.click(point.x, point.y);
+}
+
 // A baseline editor can strip fields before sending the request. Compare
 // the persisted destination with the source, even after a successful POST.
 async function pasteMedia(page, editor, serverUrl) {
@@ -85,11 +100,16 @@ async function pasteMedia(page, editor, serverUrl) {
   await page.keyboard.press("ControlOrMeta+c");
   await page.goto(serverUrl + "/#/" + target);
   await expect(page.locator('.ProseMirror [data-doc-node="docHtml"]')).toHaveCount(0);
-  await paragraph.click();
+  await focusEnd(page, paragraph);
+  const pending = " Keep pending text.";
   const saved = page.waitForResponse(r => r.url().endsWith("/api/ops") &&
     r.request().method() === "POST" && r.request().postDataJSON().path === target, { timeout: 8000 });
+  await page.keyboard.insertText(pending);
   await page.keyboard.press("ControlOrMeta+v");
   const response = await saved;
+  const batch = response.request().postDataJSON().ops;
+  assert.ok(batch.some(op => op.text?.some(span => span.insert.includes(pending))));
+  assert.ok(batch.some(op => op.blockType === "video"));
   const body = await response.json();
   const persisted = await page.request.get(serverUrl + "/api/bundle?path=" + target);
   assert.equal(persisted.status(), 200);
@@ -98,10 +118,15 @@ async function pasteMedia(page, editor, serverUrl) {
   if (response.status() === 400 && body.issues?.some(issue =>
       ["$.op.props.title", "$.op.props.caption"].includes(issue.path))) {
     assert.deepEqual(doc.blocks.root.children, ["b-1"]);
+    assert.equal(doc.blocks["b-1"].text[0].insert, "The lamp burns until dawn.");
+    await expect(page.locator(".ProseMirror")).toContainText(pending.trim());
+    await expect(page.locator('.ProseMirror [data-doc-node="docHtml"]')).toHaveCount(2);
     return "rejected";
   }
   assert.equal(response.status(), 200, JSON.stringify(body));
   const blocks = Object.values(doc.blocks);
+  const savedText = blocks.flatMap(block => block.text ?? []).map(span => span.insert).join("");
+  assert.ok(savedText.includes("The lamp burns until dawn." + pending), "Lost text typed with the paste");
   for (const block of Object.values(media)) {
     const copy = blocks.find(b => b.type === block.type &&
       (block.type === "video" ? b.props.src === block.props.src : b.props.html === block.props.html));
@@ -140,19 +165,7 @@ async function exercise(page, editor, clientUrl, serverUrl) {
   const paste = await pasteMedia(page, editor, serverUrl);
   await page.goto(serverUrl + "/#/" + editor);
   await expect(page.locator('.ProseMirror [data-doc-node="docHtml"]')).toHaveCount(2);
-  async function focusEnd() {
-    // Click just after the last character. A synthetic selection can race
-    // the editor's own selection update and split the original paragraph.
-    await paragraph.scrollIntoViewIfNeeded();
-    const point = await paragraph.evaluate(element => {
-      const range = document.createRange();
-      range.selectNodeContents(element);
-      const last = Array.from(range.getClientRects()).at(-1);
-      return { x: last.right + 1, y: last.top + last.height / 2 };
-    });
-    await page.mouse.click(point.x, point.y);
-  }
-  await focusEnd();
+  await focusEnd(page, paragraph);
   const saved = page.waitForResponse(r => r.url().endsWith("/api/ops") &&
     r.request().method() === "POST" && r.request().postData()?.includes("Saved."), { timeout: 8000 });
   await page.keyboard.type(" Saved.");
@@ -172,7 +185,7 @@ async function exercise(page, editor, clientUrl, serverUrl) {
 
   // An old slash command sends the same props as a paste. Only the editor
   // creating the block knows it is fresh. The server must preserve either.
-  await focusEnd();
+  await focusEnd(page, paragraph);
   await page.keyboard.press("Enter");
   await page.keyboard.type("/html");
   const html = page.getByText("HTML", { exact: true }).last();
@@ -191,7 +204,33 @@ async function exercise(page, editor, clientUrl, serverUrl) {
   if (htmlType.state.required.includes("title")) assert.equal(fresh.props.title, "HTML diagram");
   else if (editor === "new") assert.ok(!Object.hasOwn(fresh.props, "title"));
   await check(original);
-  return paste;
+  // Cut only the scratch source. A stale tab must not remove labels
+  // before a second tab can discover that its paste discarded them.
+  const source = editor + "-cut";
+  await page.goto(serverUrl + "/#/" + source);
+  await expect(page.locator('.ProseMirror [data-doc-node="docHtml"]')).toHaveCount(2);
+  const before = await page.request.get(serverUrl + "/api/bundle?path=" + source);
+  await page.locator(".ProseMirror").getByText(original).click();
+  await page.keyboard.press("ControlOrMeta+a");
+  const cutting = page.waitForResponse(r => r.url().endsWith("/api/ops") &&
+    r.request().method() === "POST" && r.request().postDataJSON().path === source, { timeout: 8000 });
+  await page.keyboard.press("ControlOrMeta+x");
+  const cut = await cutting;
+  const after = await page.request.get(serverUrl + "/api/bundle?path=" + source);
+  assert.equal(after.status(), 200);
+  const stored = (await after.json()).doc;
+  const olderTab = serverUrl !== clientUrl && editor === "old";
+  const capable = cut.request().postDataJSON().preserves_media_text === true;
+  if (editor === "new") assert.ok(capable);
+  if (olderTab && !capable) {
+    assert.equal(cut.status(), 422, await cut.text());
+    assert.equal((await cut.json()).code, "media_preservation_required");
+    assert.deepEqual(stored, (await before.json()).doc);
+    return { paste, cut: "protected" };
+  }
+  assert.equal(cut.status(), 200, await cut.text());
+  for (const id of Object.keys(media)) assert.ok(!stored.blocks[id]);
+  return { paste, cut: olderTab ? "capable" : "saved" };
 }
 
 const scratch = await mkdtemp(join(tmpdir(), "docs-matrix-"));
@@ -204,11 +243,11 @@ try {
   for (const editor of generations) for (const server of generations) {
     const page = await browser.newPage({ viewport: { width: 1280, height: 2000 }, serviceWorkers: "block" });
     try {
-      const paste = await exercise(page, editor, urls[editor], urls[server]);
-      cells.push({ editor, server, passed: paste === "preserved", paste });
+      const { paste, cut } = await exercise(page, editor, urls[editor], urls[server]);
+      cells.push({ editor, server, passed: paste === "preserved", paste, cut });
     } catch (error) {
       console.error({ editor, server }, error);
-      cells.push({ editor, server, passed: false, paste: "unverified" });
+      cells.push({ editor, server, passed: false, paste: "unverified", cut: "unverified" });
     } finally {
       await page.close();
     }
