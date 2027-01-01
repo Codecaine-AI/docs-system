@@ -13,7 +13,7 @@ A `url`-only block (external YouTube URL, no bundle asset). The player is the `y
 ```
 src?: string  # Bundle-local video file, uploaded to the bundle's assets/videos/.
 url?: string  # External video URL. Takes precedence over src when both are present.
-title?: string  # Visible title and agent render label.
+title?: string  # Only older videos can have a saved title. Keep it unchanged when editing the block.
 caption?: string  # Caption appended to the agent render line.
 ```
 
@@ -39,7 +39,7 @@ Video projects as a labeled blockquote: `> **Video[: <title>]** — <url ?? src>
 
 - Video has no typed actions. Patch props with `updateBlock`, using `url` for external clips and `src` for uploaded files.
 
-- Give every video a `title`. In the rendered markdown, that title is most of what a reading agent gets.
+- Omit `title` on new videos and keep any saved title unchanged. You can add or edit `caption` to describe the clip.
 
 ## Theme
 
@@ -72,4 +72,3 @@ These block-specific checks run under Lints and Checks when an agent writes or c
 | `media.asset-missing` | Rules gate | Upload every bundle-relative ./assets/... image, video, or poster with docs_asset_upload before referencing it |
 | `media.video-source-missing` | Rules gate | Set either props.src (local bundle video) or props.url (external video URL) on every video |
 | `media.video-url-scheme` | Rules gate | Use an https:// or http:// URL in video props.url, and put local bundle videos in props.src |
-| `media.video-title-missing` | Rules advise | Add a concise props.title or props.caption describing what the video clip shows |

@@ -90,8 +90,8 @@ HTML source lives in props rather than delta text. The block carries no sidecar 
 
 ```
 html: string  # HTML fragment or document of up to 1,048,576 characters.
-title: string  # Panel heading and frame label. Name the subject and status, such as Mount Fit (Simulation).
-caption?: string  # Legacy metadata. The renderer ignores it.
+title?: string  # Saved blocks only. The agent view includes this value in the label.
+caption?: string  # Saved blocks only. The agent view includes this value after the label.
 height?: integer  # Initial and fallback height from 120 to 2000 pixels. Defaults to 400 before the preview fits the content.
 allowScripts?: boolean  # Defaults to false. Set to true only for inline scripts or event handlers.
 ```
@@ -106,7 +106,7 @@ allowScripts?: boolean  # Defaults to false. Set to true only for inline scripts
 
 ## Typed Actions
 
-Select HTML from the slash menu or use typed block operations. Set the title, source, height and script setting in the block properties. Put visible captions inside the drawing.
+Select HTML from the slash menu or use typed block operations. Omit `title` and `caption` on new blocks. Keep any saved values for these fields unchanged. Put visible labels and captions inside the drawing.
 
 ## Doc Renderer
 
@@ -146,9 +146,9 @@ The read view, editor preview, static Docs export, and article publisher use the
 
 ## Agent Renderer
 
-The agent projection labels the artifact with its title and includes the raw source in an html-embed fenced listing. Projection is for inspection. It is not a lossless interchange format for every prop. Canonical doc.json keeps all props.
+The agent view labels the block `HTML` and includes any saved title and caption. It shows the source in an `html-embed` fenced listing. Use `doc.json` for the complete set of properties.
 
-The migration importer recognizes an explicit Html component with title, optional height, optional caption, and allowScripts="true" attributes. Ordinary fenced html listings remain code examples and are never run implicitly.
+The migration importer reads the contents of an explicit `Html` component, its height and its script setting. It ignores `title` and `caption` attributes, including the title in the example below. Fenced HTML stays a code example.
 
 ```mdx
 <Html title="Diagram" height="240">
@@ -173,7 +173,7 @@ These block-specific checks run under Lints and Checks when an agent writes or c
 
 | Rule ID | Enforcement | What It Checks |
 | --- | --- | --- |
-| `html.empty` | Rules gate | Supply a title and self-contained HTML. |
+| `html.empty` | Rules gate | Supply nonempty, self-contained HTML. |
 | `html.external-resource` | Rules gate | Embed resources in the drawing or use data URLs. |
 | `html.script-flag` | Rules gate | Enable `allowScripts` for executable scripts or inline event handlers. |
 | `html.unused-allow-scripts` | Rules advisory | Omit `allowScripts` or set it to `false` when the drawing uses no scripts or handlers. |

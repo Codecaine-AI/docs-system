@@ -144,7 +144,7 @@
       "id": "b-31-video-state-shape-25",
       "type": "state-shape",
       "props": {
-        "description": "Closed schema where all four props are optional.",
+        "description": "The example shows a saved video. New videos accept `src`, `url` and `caption`.",
         "example": "{\n  \"url\": \"https://www.youtube.com/watch?v=YE7VzlLtp-4\",\n  \"title\": \"Big Buck Bunny\",\n  \"caption\": \"Blender Foundation's open-movie short, embedded from an external URL.\"\n}",
         "fields": [
           {
@@ -160,7 +160,7 @@
             "type": "string"
           },
           {
-            "description": "Visible title and agent render label.",
+            "description": "Only older videos can have a saved title. Keep it unchanged when editing the block.",
             "name": "title",
             "required": false,
             "type": "string"
@@ -417,7 +417,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Give every video a "
+          "insert": "Omit "
         },
         {
           "insert": "title",
@@ -426,7 +426,16 @@
           }
         },
         {
-          "insert": ". In the rendered markdown, that title is most of what a reading agent gets."
+          "insert": " on new videos and keep any saved title unchanged. You can add or edit "
+        },
+        {
+          "insert": "caption",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " to describe the clip."
         }
       ],
       "children": []
@@ -711,18 +720,6 @@
             ],
             "Rules gate",
             "Use an https:// or http:// URL in video props.url, and put local bundle videos in props.src"
-          ],
-          [
-            [
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "media.video-title-missing"
-              }
-            ],
-            "Rules advise",
-            "Add a concise props.title or props.caption describing what the video clip shows"
           ]
         ],
         "title": "Block Lints and Checks"

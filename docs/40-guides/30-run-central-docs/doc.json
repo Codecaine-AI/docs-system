@@ -29,6 +29,8 @@
         "central-10",
         "central-11",
         "central-12",
+        "central-wait-retry",
+        "central-update-waits",
         "central-13",
         "central-14",
         "central-15",
@@ -418,6 +420,66 @@
           "insert": "If a build fails, repair the reported source error and save again. The running API keeps using its successful artifact."
         }
       ],
+      "children": []
+    },
+    "central-wait-retry": {
+      "id": "central-wait-retry",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "The supervisor retries these two updates automatically with delays of 1 to 60 seconds. After each retry, check "
+        },
+        {
+          "insert": "background status",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " for the active build and its state."
+        }
+      ],
+      "children": []
+    },
+    "central-update-waits": {
+      "id": "central-update-waits",
+      "type": "structured-table",
+      "props": {
+        "columns": [
+          "Build state",
+          "What paused the update",
+          "What to check"
+        ],
+        "rows": [
+          [
+            [
+              {
+                "insert": "waiting-for-stable-state",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "The supervisor canceled a runtime switch. A request, registry change, runtime change, unstable workspace path or shutdown interrupted the checks.",
+            "Let requests complete. Check for changed or inaccessible workspace paths."
+          ],
+          [
+            [
+              {
+                "insert": "waiting-for-workspaces",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "The supervisor postponed its own update. A workspace path changed or the supervisor cannot resolve it.",
+            "Check mounts, links and folder permissions. The service root must be accessible. Other registered worktrees can stay absent."
+          ]
+        ],
+        "title": "Pending updates"
+      },
+      "text": [],
       "children": []
     },
     "central-13": {

@@ -202,7 +202,7 @@
       "id": "html-contract-3",
       "type": "state-shape",
       "props": {
-        "description": "Props for one portable HTML embed.",
+        "description": "The example shows a saved HTML block. New blocks accept `html`, `height` and `allowScripts`.",
         "example": "{\n  \"html\": \"<p>Local HTML diagram</p>\",\n  \"title\": \"Local HTML diagram\",\n  \"height\": 200\n}",
         "fields": [
           {
@@ -213,13 +213,14 @@
           {
             "name": "title",
             "type": "string",
-            "description": "Panel heading and frame label. Name the subject and status, such as Mount Fit (Simulation)."
+            "description": "Saved blocks only. The agent view includes this value in the label.",
+            "required": false
           },
           {
             "name": "caption",
             "type": "string",
             "required": false,
-            "description": "Legacy metadata. The renderer ignores it."
+            "description": "Saved blocks only. The agent view includes this value after the label."
           },
           {
             "name": "height",
@@ -261,7 +262,25 @@
       "props": {},
       "text": [
         {
-          "insert": "Select HTML from the slash menu or use typed block operations. Set the title, source, height and script setting in the block properties. Put visible captions inside the drawing."
+          "insert": "Select HTML from the slash menu or use typed block operations. Omit "
+        },
+        {
+          "insert": "title",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " and "
+        },
+        {
+          "insert": "caption",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " on new blocks. Keep any saved values for these fields unchanged. Put visible labels and captions inside the drawing."
         }
       ],
       "children": []
@@ -474,7 +493,34 @@
       "props": {},
       "text": [
         {
-          "insert": "The agent projection labels the artifact with its title and includes the raw source in an html-embed fenced listing. Projection is for inspection. It is not a lossless interchange format for every prop. Canonical doc.json keeps all props."
+          "insert": "The agent view labels the block "
+        },
+        {
+          "insert": "HTML",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " and includes any saved title and caption. It shows the source in an "
+        },
+        {
+          "insert": "html-embed",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " fenced listing. Use "
+        },
+        {
+          "insert": "doc.json",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " for the complete set of properties."
         }
       ],
       "children": []
@@ -485,7 +531,34 @@
       "props": {},
       "text": [
         {
-          "insert": "The migration importer recognizes an explicit Html component with title, optional height, optional caption, and allowScripts=\"true\" attributes. Ordinary fenced html listings remain code examples and are never run implicitly."
+          "insert": "The migration importer reads the contents of an explicit "
+        },
+        {
+          "insert": "Html",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " component, its height and its script setting. It ignores "
+        },
+        {
+          "insert": "title",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " and "
+        },
+        {
+          "insert": "caption",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " attributes, including the title in the example below. Fenced HTML stays a code example."
         }
       ],
       "children": []
@@ -607,7 +680,7 @@
               }
             ],
             "Rules gate",
-            "Supply a title and self-contained HTML."
+            "Supply nonempty, self-contained HTML."
           ],
           [
             [
