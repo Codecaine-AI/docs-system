@@ -5,26 +5,40 @@ import { join } from 'node:path';
 import { createActivator, type ActivationGuards } from '../background/activation';
 
 type Rt = { name: string };
-type Health = { tasks: number; drafts: number };
+const idle = { tasks: 0, drafts: 0 };
 
 /** A supervisor stand-in: mutable state read through getters, a scripted /health sequence, and a rediscovery hook. */
-function harness(options: { health: Health[]; workspaces?: string[]; onDiscover?: (workspace: string) => void | Promise<void>; exists?: (path: string) => boolean }) {
+function harness(options: {
+  health: unknown[];
+  candidateHealth?: unknown;
+  workspaces?: string[];
+  onHealth?: (call: number) => void;
+  onDiscover?: (workspace: string) => void | Promise<void>;
+  discovery?: (workspace: string) => unknown;
+  exists?: (path: string) => boolean;
+}) {
   const state = { active: { name: 'active' } as Rt | undefined, candidate: { name: 'candidate' } as Rt | undefined, activeRequests: 0, requestRevision: 0, registryRevision: 0, closing: false };
   const calls: string[] = [];
   const logs: string[] = [];
   const swaps: Rt[] = [];
-  const health = [...options.health];
+  let reads = 0;
   const activator = createActivator<Rt>({
     fetchRuntime: async (runtime, path, body: any) => {
-      if (path === '/health') { calls.push(`health:${runtime.name}`); return health.shift() ?? { tasks: 0, drafts: 0 }; }
+      if (path === '/health') {
+        calls.push(`health:${runtime.name}`);
+        if (runtime.name === 'candidate') return options.candidateHealth ?? idle;
+        reads++;
+        options.onHealth?.(reads);
+        return reads <= options.health.length ? options.health[reads - 1] : idle;
+      }
       calls.push(`discover:${runtime.name}:${body.workspace}`);
       await options.onDiscover?.(body.workspace);
-      return { structuredContent: { ok: true } };
+      return options.discovery ? options.discovery(body.workspace) : { structuredContent: { ok: true, scope: { workspace: body.workspace } } };
     },
     workspaces: () => options.workspaces ?? ['/ws/a'],
     swap: async next => { swaps.push(next); state.active = next; state.candidate = undefined; },
     log: message => logs.push(message),
-    exists: options.exists ?? (() => true),
+    resolveWorkspace: async path => options.exists?.(path) === false ? undefined : path,
   });
   const guards: ActivationGuards<Rt> = {
     candidate: () => state.candidate,
@@ -47,7 +61,7 @@ test('a closed gate costs one /health fetch and never rediscovers', async () => 
 test('an open gate rediscovers on the candidate, re-checks /health, then swaps', async () => {
   const h = harness({ health: [{ tasks: 0, drafts: 0 }, { tasks: 0, drafts: 0 }], workspaces: ['/ws/a', '/ws/b'] });
   expect(await h.activate()).toEqual({ status: 'activated' });
-  expect(h.calls).toEqual(['health:active', 'discover:candidate:/ws/a', 'discover:candidate:/ws/b', 'health:active']);
+  expect(h.calls).toEqual(['health:active', 'discover:candidate:/ws/a', 'discover:candidate:/ws/b', 'health:candidate', 'health:active']);
   expect(h.swaps.map(r => r.name)).toEqual(['candidate']);
 });
 
@@ -102,30 +116,83 @@ test('a second activation while one runs is skipped', async () => {
   expect(h.activator.activating).toBe(false);
 });
 
-test('a failed rediscovery throws and does not swap', async () => {
-  const swaps: Rt[] = [];
-  const activator = createActivator<Rt>({
-    fetchRuntime: async (_runtime, path) => path === '/health' ? { tasks: 0, drafts: 0 } : { isError: true },
-    workspaces: () => ['/ws/a'],
-    swap: async next => { swaps.push(next); },
-    exists: () => true,
-    log: () => {},
-  });
-  const guards: ActivationGuards<Rt> = { candidate: () => ({ name: 'c' }), active: () => ({ name: 'a' }), activeRequests: () => 0, requestRevision: () => 0, registryRevision: () => 0, closing: () => false };
-  await expect(activator.activate(guards)).rejects.toThrow('could not rediscover');
-  expect(swaps).toEqual([]);
-  expect(activator.activating).toBe(false);
+test('missing or invalid counts at any gate leave the old runtime serving', async () => {
+  for (const options of [
+    { health: [null] }, { health: [{}] }, { health: [idle, { tasks: 0 }] },
+    { health: [idle, { tasks: false, drafts: 0 }] }, { health: [], candidateHealth: { drafts: 0 } },
+  ]) {
+    const h = harness(options);
+    await expect(h.activate()).rejects.toThrow('invalid runtime authoring counts');
+    expect(h.swaps).toEqual([]);
+    expect(h.state.active?.name).toBe('active');
+    expect(h.activator.activating).toBe(false);
+  }
+});
+
+test('a failed health fetch leaves the candidate available for retry', async () => {
+  const h = harness({ health: [], onHealth: call => { if (call === 2) throw new Error('health unavailable'); } });
+  await expect(h.activate()).rejects.toThrow('health unavailable');
+  expect(h.swaps).toEqual([]);
+  expect(h.state.active?.name).toBe('active');
+  expect(await h.activate()).toEqual({ status: 'activated' });
+});
+
+test('a failed, incomplete or unrelated discovery cannot replace the active runtime', async () => {
+  for (const result of [
+    null, {}, { isError: true }, { structuredContent: { ok: false } }, { structuredContent: { ok: true } },
+    { structuredContent: { ok: true, scope: { workspace: '/ws/other' } } },
+    { isError: true, structuredContent: { ok: true, scope: { workspace: '/ws/a' } } },
+  ]) {
+    const h = harness({ health: [], discovery: () => result });
+    await expect(h.activate()).rejects.toThrow('could not rediscover');
+    expect(h.swaps).toEqual([]);
+    expect(h.activator.activating).toBe(false);
+  }
+});
+
+test('a change during either active health fetch invalidates the whole attempt', async () => {
+  for (const when of [1, 2]) {
+    for (const change of ['request', 'registry', 'active', 'candidate', 'closing', 'busy']) {
+      const h = harness({ health: [], onHealth: call => {
+        if (call !== when) return;
+        if (change === 'request') h.state.requestRevision++;
+        if (change === 'registry') h.state.registryRevision++;
+        if (change === 'active') h.state.active = undefined;
+        if (change === 'candidate') h.state.candidate = { name: 'newer' };
+        if (change === 'closing') h.state.closing = true;
+        if (change === 'busy') h.state.activeRequests++;
+      } });
+      expect([when, change, await h.activate()]).toEqual([when, change, { status: 'aborted' }]);
+      expect(h.swaps).toEqual([]);
+    }
+  }
+});
+
+test('an unavailable active runtime cannot be treated as an idle runtime', async () => {
+  const h = harness({ health: [] });
+  h.state.active = undefined;
+  expect(await h.activate()).toEqual({ status: 'skipped' });
+  expect(h.calls).toEqual([]);
+  expect(h.swaps).toEqual([]);
+});
+
+test('a workspace lost after discovery blocks the swap', async () => {
+  let present = true;
+  const h = harness({ health: [], exists: () => present, onHealth: call => { if (call === 2) present = false; } });
+  expect(await h.activate()).toEqual({ status: 'aborted' });
+  expect(h.swaps).toEqual([]);
 });
 
 test('an unavailable workspace is logged once across attempts, and once when it returns', async () => {
   let present = false;
-  const open = { tasks: 0, drafts: 0 };
-  const closed = { tasks: 1, drafts: 0 };
-  const h = harness({ health: [open, closed, open, closed, open, open], workspaces: ['/ws/gone'], exists: () => present });
-  await h.activate(); // gate open → miss logged, second gate closed
-  await h.activate(); // gate open → miss not logged again
+  const h = harness({ health: [], workspaces: ['/ws/gone'], exists: () => present });
+  expect(await h.activate()).toEqual({ status: 'aborted' });
+  expect(await h.activate()).toEqual({ status: 'aborted' });
+  expect(h.calls).toEqual(['health:active', 'health:active']);
+  expect(h.swaps).toEqual([]);
+  expect(h.state.active?.name).toBe('active');
   present = true;
-  await h.activate(); // gate open → recovery logged
+  expect(await h.activate()).toEqual({ status: 'activated' });
   expect(h.logs).toEqual(['[docs] Registered workspace unavailable: /ws/gone', '[docs] Registered workspace available again: /ws/gone']);
 });
 

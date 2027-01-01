@@ -3,7 +3,7 @@ import { closeSync, openSync, writeSync } from 'node:fs';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { backoffMs, canActivate, createBackoff, createLogOnce, createStateLog, rotateLog } from '../background/activation-policy';
+import { authenticatedHealth, backoffMs, canActivate, createBackoff, createLogOnce, createStateLog, readRuntimeHealth, rotateLog } from '../background/activation-policy';
 
 test('backoff doubles from 1 s and caps at 60 s', () => {
   expect([0, 1, 2, 3, 4, 5, 6, 7, 20].map(backoffMs)).toEqual([1000, 2000, 4000, 8000, 16000, 32000, 60000, 60000, 60000]);
@@ -26,9 +26,35 @@ test('backoff is due only after the delay, and reset makes it due at once', () =
 
 test('activation needs zero tasks and zero drafts', () => {
   expect(canActivate({ tasks: 0, drafts: 0 })).toBe(true);
-  expect(canActivate({})).toBe(true);
-  expect(canActivate({ tasks: 0, drafts: 1 })).toBe(false);
-  expect(canActivate({ tasks: 1, drafts: 0 })).toBe(false);
+  for (const health of [undefined, null, {}, { tasks: 0 }, { drafts: 0 }]) expect(canActivate(health)).toBe(false);
+  for (const value of [1, -1, 0.5, NaN, Infinity, '0', '', false, null, undefined]) {
+    expect(canActivate({ tasks: 0, drafts: value })).toBe(false);
+    expect(canActivate({ tasks: value, drafts: 0 })).toBe(false);
+  }
+});
+
+test('runtime health requires a successful response, matching identity and both counts', async () => {
+  const service = { service: 'codecaine-docs-runtime', build: 'one' } as const;
+  const valid = { ...service, tasks: 2, drafts: 0 };
+  expect(await readRuntimeHealth(Response.json(valid), 'one')).toEqual(valid);
+  await expect(readRuntimeHealth(Response.json(valid, { status: 503 }), 'one')).rejects.toThrow('503');
+  await expect(readRuntimeHealth(Response.json(valid), 'two')).rejects.toThrow('Invalid runtime health');
+  for (const body of [{ ...valid, service: 'other' }, { ...service, tasks: 0 }, { ...valid, drafts: -1 }, { ...valid, tasks: 1.5 }, { ...valid, drafts: '0' }]) {
+    await expect(readRuntimeHealth(Response.json(body), 'one')).rejects.toThrow('Invalid runtime health');
+  }
+});
+
+test('authenticated health never presents missing or superseded evidence as zero counts', async () => {
+  const status = { build: 'one', ready: true };
+  const health = { service: 'codecaine-docs-runtime', build: 'one', tasks: 0, drafts: 0 } as const;
+  for (const missing of [undefined, { ...health, build: 'old' }]) {
+    const response = authenticatedHealth(status, 1, missing);
+    expect(response.status).toBe(503);
+    expect(await response.json()).toMatchObject({ ready: false, tasks: null, drafts: null, activeRequests: 1 });
+  }
+  const available = authenticatedHealth(status, 0, health);
+  expect(available.status).toBe(200);
+  expect(await available.json()).toMatchObject({ ready: true, tasks: 0, drafts: 0, activeRequests: 0 });
 });
 
 test('log-once logs a miss once and a recovery once', () => {
