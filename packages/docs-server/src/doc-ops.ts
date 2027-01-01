@@ -3,7 +3,7 @@ import { textMeasureReady } from "./text-measure";
 import { randomUUID } from "node:crypto";
 import { dirname, join, relative, sep } from "node:path";
 
-import type { DocBlock, DocDocument } from "@codecaine-ai/docs-model/doc-schema";
+import type { DocDocument } from "@codecaine-ai/docs-model/doc-schema";
 import { serializeDocDocument, validateDocDocument } from "@codecaine-ai/docs-model/doc-schema";
 import { applyOps, type DocOp } from "@codecaine-ai/docs-model/doc-ops";
 import type {
@@ -36,8 +36,6 @@ import { deleteStoredPatch, recordDocPatch } from "./patch-ledger";
 import { restoreFileWrite, type SidecarWrite } from "./sidecar-rollback";
 import {
   currentDocWriter,
-  listDocVersions,
-  readDocVersionBytes,
   recordDocVersionEffect,
   type RecordDocVersionMeta,
 } from "./doc-history";
@@ -64,6 +62,7 @@ export type ApplyDocOpsResult =
       ok: false;
       status: number;
       detail: string;
+      code?: "media_preservation_required";
       current_hash?: string;
       expected_hash?: string;
       issues?: unknown;
@@ -79,6 +78,17 @@ export const PAGE_HASH_REQUIRED = "This docs server requires the page hash: read
  */
 export function pageHashRequired(env: NodeJS.ProcessEnv = process.env): boolean {
   return env.CODECAINE_DOCS_REQUIRE_HASH === "1";
+}
+
+/** Older clipboards can drop these fields on paste, after a cut already saved. */
+function losesSavedMediaText(before: DocDocument, after: DocDocument): boolean {
+  return Object.values(before.blocks).some(({ id, type, props }) => {
+    if (type !== "html" && type !== "video") return false;
+    const next = after.blocks[id];
+    const retained = next?.type === type ? next.props : undefined;
+    return (props.title !== undefined && retained?.title !== props.title)
+      || (type === "html" && props.caption !== undefined && retained?.caption !== props.caption);
+  });
 }
 
 /** A page write the page history or the docs-root chokepoint refused. The save fails with this status and message. */
@@ -113,62 +123,6 @@ const persistDocVersionAndPage = Effect.fnUntraced(function* (
   );
 });
 
-// Editor undo crosses the save boundary as an insert. Only recover values
-// from the same page and block. A move out of a removed subtree gets a fresh
-// id, so match it once against a block removed in this very batch.
-async function restoredVisuals(root: string, path: string, doc: DocDocument, ops: DocOp[]) {
-  const pending = ops.filter((op): op is Extract<DocOp, { type: "insertBlock" }> =>
-    op.type === "insertBlock" && typeof op.props === "object" && op.props !== null && (
-      (op.blockType === "html" && ("title" in op.props || "caption" in op.props)) ||
-      (op.blockType === "video" && "title" in op.props)
-    ));
-  if (!pending.length) return;
-  const restored = new Map<string, DocBlock>();
-  // Validate the whole batch before consulting history. The result gives
-  // the exact list of removed blocks, including descendants of a deletion.
-  const replay = applyOps(doc, ops, () => randomUUID(), { storedProps: true });
-  if (!replay.ok) return;
-  const removed = new Set(Object.keys(doc.blocks).filter(id => !Object.hasOwn(replay.doc.blocks, id)));
-  for (const op of pending) {
-    for (const id of removed) {
-      const old = doc.blocks[id];
-      if (!old || old.type !== op.blockType || old.props.title !== op.props.title) continue;
-      if (old.type === "html" && old.props.caption !== op.props.caption) continue;
-      restored.set(op.blockId, old);
-      removed.delete(id);
-      break;
-    }
-  }
-  if (restored.size === pending.length) return restored;
-  // Only deletion snapshots can prove an earlier editor undo. No history
-  // reads on normal inserts or edits, and no request-selected blob paths.
-  async function snapshot(hash: string) {
-    const bytes = await readDocVersionBytes(root, hash);
-    if (!bytes) return;
-    let parsed: unknown;
-    try { parsed = JSON.parse(bytes.toString("utf8")); } catch { return; }
-    const saved = validateDocDocument(parsed);
-    return saved.ok && saved.document.id === doc.id ? saved.document.blocks : undefined;
-  }
-  const versions = await listDocVersions(root, path);
-  for (const version of versions.reverse()) {
-    if (!version.prevHash || !version.ops?.some(op =>
-      typeof op === "object" && op !== null && "type" in op && op.type === "deleteBlock")) continue;
-    const before = await snapshot(version.prevHash);
-    if (!before || !pending.some(op => !restored.has(op.blockId) && before[op.blockId])) continue;
-    const after = await snapshot(version.hash);
-    if (!after) continue;
-    for (const op of pending) {
-      const old = before[op.blockId];
-      if (old?.type === op.blockType && !after[op.blockId] && !restored.has(op.blockId)) {
-        restored.set(op.blockId, old);
-      }
-    }
-    if (restored.size === pending.length) break;
-  }
-  return restored;
-}
-
 // Stays async: the Promise API of the write path; its I/O step is the Effect persistDocVersionAndPage.
 /**
  * Applies a batch of typed DocOp mutations to a bundle's doc.json. The
@@ -184,7 +138,10 @@ export async function applyDocOpsToBundle(
   sessionId?: string,
   options?: {
     validateProps?: boolean;
+    /** Editor saves and accepted proposals may carry stored values, even under a new id. */
     storedProps?: boolean;
+    /** Only editor saves from tabs without lossless media copy and paste. */
+    protectSavedMediaText?: boolean;
     lintPhase?: "draft" | "complete";
     normalize?: boolean;
     onWritten?: (rollback: () => Promise<string | undefined>) => void;
@@ -232,10 +189,7 @@ export async function applyDocOpsToBundle(
       };
     }
 
-    const restoredBlocks = options?.storedProps || options?.validateProps === false
-      ? undefined
-      : await restoredVisuals(docsRoot, loaded.bundlePath, loaded.document, ops);
-    const result = applyOps(loaded.document, ops, () => randomUUID(), { ...options, restoredBlocks });
+    const result = applyOps(loaded.document, ops, () => randomUUID(), options);
     if (!result.ok) {
       return { ok: false, status: 400, detail: "Doc ops failed to apply", issues: result.issues };
     }
@@ -273,6 +227,17 @@ export async function applyDocOpsToBundle(
       validated = validateDocDocument(normalized.doc);
       if (!validated.ok) return { ok: false, status: 422, detail: "Title cleanup produced an invalid document; save rejected.", issues: validated.issues };
       inverse = [...normalized.inverse, ...inverse];
+    }
+
+    // Compare the complete batch under the same lock as the write. Removing
+    // a parent can drop media without ever naming it in an operation.
+    if (options?.protectSavedMediaText && losesSavedMediaText(loaded.document, validated.document)) {
+      return {
+        ok: false,
+        status: 422,
+        code: "media_preservation_required",
+        detail: "This tab can lose media titles or captions. Nothing was saved. Undo the media change, save your other edits, then refresh the tab.",
+      };
     }
     const normalization = normalizationOps.length ? {
       ops: normalizationOps,

@@ -226,10 +226,8 @@ function insertBlockOpsForSubtree(
 
 type ApplyOptions = {
   validateProps?: boolean;
-  /** Internal replay of saved operations, still checked against the full stored schema. */
+  /** Editor batches (including paste and undo) and proposal replay use the closed stored schema. */
   storedProps?: boolean;
-  /** An editor undo may reinsert a block deleted in a previous save. */
-  restoredBlocks?: ReadonlyMap<string, DocBlock>;
 };
 
 /**
@@ -239,7 +237,7 @@ type ApplyOptions = {
  * reuse an id. On success returns the new document plus exact inverse op(s).
  *
  * Inverse/undo replay uses `validateProps: false` because it restores a
- * previously accepted state; agent and user writes stay strict by default.
+ * previously accepted state. Authoring uses the current write schema by default.
  */
 export function applyOp(
   doc: DocDocument,
@@ -269,10 +267,9 @@ export function applyOp(
         );
       }
       if (options?.validateProps !== false) {
-        const previous = options?.restoredBlocks?.get(op.blockId);
         const stateIssues = options?.storedProps
           ? checkStateProps(op.blockType, op.props)
-          : checkStateWrite(op.blockType, op.props, previous?.type === op.blockType ? previous.props : undefined);
+          : checkStateWrite(op.blockType, op.props);
         if (stateIssues.length > 0) return { ok: false, issues: stateIssues };
       }
       const blocks = { ...doc.blocks };

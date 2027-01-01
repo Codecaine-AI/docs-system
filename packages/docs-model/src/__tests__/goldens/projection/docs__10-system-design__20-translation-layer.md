@@ -51,7 +51,7 @@ Compare the agent’s answer with the full record. Count all input tokens across
 
 Both surfaces share one revision chain through the server write authority. Step through the interactive figure below to see a human edit, an agent write with SSE live reload, and a 409 or 423 refusal on the same paragraph block.
 
-> **HTML**
+> **HTML: Live Cross-Surface Round Trip**
 
 ```html-embed
 <!doctype html>

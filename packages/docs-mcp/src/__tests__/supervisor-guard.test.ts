@@ -41,7 +41,7 @@ test('with an upstream key file and the viewer off, only /health passes without 
   expect(bare).toEqual({ service: 'codecaine-docs', ready: true, viewer: false });
   expect(Object.keys(await (await get('/health')).json() as object).sort()).toEqual(['ready', 'service', 'viewer']);
   const health = await (await get('/health', KEY)).json();
-  expect(health).toMatchObject({ service: 'codecaine-docs', pid: child.pid });
+  expect(health).toMatchObject({ service: 'codecaine-docs', pid: child.pid, tasks: 0, drafts: 0, activeRequests: 0 });
   // The remote client's health check passes with the small answer.
   const remoteStart = Bun.spawnSync([process.execPath, join(PACKAGE_ROOT, 'src/cli.ts'), 'start', '--workspace', join(root, 'ws')], { env: { ...env, CODECAINE_DOCS_STATE_DIR: join(root, 'client'), CODECAINE_DOCS_REMOTE_URL: `http://127.0.0.1:${port}` } });
   expect(JSON.parse(remoteStart.stdout.toString())).toMatchObject({ remote: true });

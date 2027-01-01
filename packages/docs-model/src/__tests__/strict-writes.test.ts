@@ -174,7 +174,7 @@ describe("HTML and video authoring and history", () => {
       const removed = applyOp(applied.doc, { type: "deleteBlock", blockId: "target" });
       if (!removed.ok) throw new Error(JSON.stringify(removed.issues));
       expectIssuePath(applyOps(removed.doc, removed.inverse), "$.op.props.title");
-      const restored = applyOps(removed.doc, JSON.parse(JSON.stringify(removed.inverse)), undefined, { validateProps: false });
+      const restored = applyOps(removed.doc, JSON.parse(JSON.stringify(removed.inverse)), undefined, { storedProps: true });
       expect(restored.ok && restored.doc).toEqual(applied.doc);
     });
 
@@ -185,8 +185,22 @@ describe("HTML and video authoring and history", () => {
       if (!cleaned.ok) throw new Error(JSON.stringify(cleaned.issues));
       expect(cleaned.doc.blocks.target!.props).toEqual(current);
       expectIssuePath(applyOps(cleaned.doc, cleaned.inverse), "$.op.props.title");
-      const undone = applyOps(cleaned.doc, cleaned.inverse, undefined, { validateProps: false });
+      const undone = applyOps(cleaned.doc, cleaned.inverse, undefined, { storedProps: true });
       expect(undone.ok && undone.doc).toEqual(original);
+    });
+
+    it(`checks pasted ${type} fields before accepting them under a fresh block id`, () => {
+      const doc = docWith(type, current);
+      const paste = (props: Record<string, unknown>) =>
+        applyOp(doc, { ...insert, props }, undefined, { storedProps: true });
+      const saved = paste(stored);
+      expect(saved.ok && saved.doc.blocks.new!.props).toEqual(stored);
+      for (const key of Object.keys(retired)) {
+        for (const value of [null, 1, {}, []]) {
+          expectIssuePath(paste({ ...stored, [key]: value }), `$.op.props.${key}`);
+        }
+      }
+      expectIssuePath(paste({ ...stored, stray: true }), "$.op.props.stray");
     });
 
     it(`rejects unknown properties on new and stored ${type} blocks`, () => {

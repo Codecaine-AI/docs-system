@@ -216,12 +216,12 @@ describe("move-blocks change-set generator", () => {
 
   test.each(["move", "split", "merge"])("%s keeps stored HTML and video properties through acceptance", async (kind) => {
     const source = sourceDocument();
-    const drawing = { html: "<p>Diagram</p>", title: "Old diagram", caption: "Old caption" };
+    const drawing = { html: "<p>Your HTML diagram</p>", height: 400, title: "HTML diagram", caption: "Old caption" };
     const clip = { url: "https://vimeo.com/76979871", title: "Old clip" };
     source.blocks.moved.children.push("drawing", "clip");
     source.blocks.drawing = { id: "drawing", type: "html", props: drawing, children: [] };
     source.blocks.clip = { id: "clip", type: "video", props: clip, children: [] };
-    await writeDoc("10-a", source);
+    const original = await writeDoc("10-a", source);
     if (kind !== "split") await writeDoc("20-b", destDocument());
 
     const paths = { sourceDocPath: "10-a", destDocPath: "20-b" };
@@ -235,6 +235,8 @@ describe("move-blocks change-set generator", () => {
     const dest = JSON.parse(await readFile(join(docsRoot, "20-b", "doc.json"), "utf8"));
     expect(dest.blocks.drawing.props).toEqual(drawing);
     expect(dest.blocks.clip.props).toEqual(clip);
+    expect(await undoChangeSet(docsRoot, staged.changeset.id)).toMatchObject({ ok: true });
+    expect(await readFile(join(docsRoot, "10-a", "doc.json"), "utf8")).toBe(original);
   });
 
   test("moving a saved drawing still checks its height before staging", async () => {

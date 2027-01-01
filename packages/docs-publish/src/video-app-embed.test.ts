@@ -4,7 +4,7 @@ import { Effect } from 'effect';
 import type { DocDocument } from '../../docs-model/src/doc-schema';
 import { PublishedArticle } from './PublishedArticle';
 
-test('published media keeps native playback, a consent link and the unavailable app name without headers', async () => {
+test('published media keeps native playback, a consent link and the unavailable app name with saved video text', async () => {
   const document: DocDocument = {
     schemaVersion: 1, id: 'post', title: 'Post', root: 'root',
     blocks: {
@@ -26,5 +26,5 @@ test('published media keeps native playback, a consent link and the unavailable 
   expect(page.querySelector('[data-app-embed-state="unavailable"]')?.textContent).toBe('App not available hereMap');
   expect(page.querySelector('iframe, [data-media-title], [data-media-tile]')).toBeNull();
   expect(page.body.textContent).not.toContain('demo.mp4');
-  expect(page.body.textContent).not.toContain('Legacy name');
+  expect(page.body.textContent?.match(/Legacy name/g)).toHaveLength(1);
 });

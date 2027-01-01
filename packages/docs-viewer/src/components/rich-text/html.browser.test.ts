@@ -38,7 +38,7 @@ test("the HTML block measures, expands, zooms and closes, and leaves nothing aft
   const opacity = () => expand.evaluate((button) => getComputedStyle(button).opacity)
   await page.mouse.move(1000, 700)
   await eventually(opacity, (value) => value === "0")
-  expect(await page.locator("figure").textContent()).toBe("")
+  expect(await page.locator("figure").textContent()).toBe("Tall")
   expect(await frame.getAttribute("title")).toBe("Tall")
   const inlineBox = (await area.boundingBox())!
   await page.mouse.move(inlineBox.x + 10, inlineBox.y + 10)

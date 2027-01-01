@@ -64,6 +64,41 @@ async function open(options: Parameters<typeof createInteractionService>[0] = {}
 }
 
 describe("idle expiry", () => {
+  test("renew with docs_begin and re-read the page before revising an intervening edit", async () => {
+    const { invoke, begin, write } = await open({ managed: true });
+    const target = { project, path: "page" };
+    const expired = await begin();
+    const original = await invoke("docs_read", target);
+    const pending = { ...target, blockId: "body", expected_hash: original.hash, markdown: "Replace the old text." };
+    advance(31 * MIN);
+    expect(await invoke("docs_write_text", { ...pending, task_id: expired })).toEqual({ ok: false, detail: idleMessage(expired) });
+    expect((await invoke("docs_read", target)).hash).toBe(original.hash);
+
+    const other = await begin();
+    const saved = await write(other, "Keep this change.");
+    expect(saved.ok).toBe(true);
+    const renewed = await begin();
+    expect(renewed).not.toBe(expired);
+    // A new task cannot make the old expected_hash current.
+    expect(await invoke("docs_write_text", { ...pending, task_id: renewed })).toMatchObject({ ok: false, status: 409 });
+    const fresh = await invoke("docs_read", target);
+    expect(fresh.hash).toBe(saved.hash);
+    expect(fresh.hash).not.toBe(original.hash);
+    expect(fresh.markdown).toContain("Keep this change.");
+    expect(fresh.markdown).not.toContain(pending.markdown);
+
+    const revised = await invoke("docs_write_text", {
+      ...target, task_id: renewed, blockId: "body", expected_hash: fresh.hash,
+      markdown: "Keep this change. Add the new detail.",
+    });
+    expect(revised.ok).toBe(true);
+    const final = await invoke("docs_read", target);
+    expect(final.hash).toBe(revised.hash);
+    expect(final.markdown).toContain("Keep this change. Add the new detail.");
+    expect(final.markdown).not.toContain(pending.markdown);
+    expect((await invoke("docs_check", { ...target, task_id: renewed })).ok).toBe(true);
+  });
+
   test("a task used every 10 minutes survives; 31 idle minutes retire it with the idle message", async () => {
     const { service, invoke, begin, write } = await open();
     const id = await begin();

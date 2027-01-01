@@ -18,7 +18,7 @@ import {
 } from "./media-panel";
 import { CLOSE_MS, makeViewerMotion } from "./viewer-motion";
 
-export const DocHtml = atomBlockNode("docHtml", ["title", "caption"]);
+export const DocHtml = atomBlockNode("docHtml");
 
 /**
  * The bridge is hash-authorized; author scripts still require explicit opt-in.
@@ -76,6 +76,7 @@ const ColorScheme = Schema.Literals(["light", "dark"]);
 export const HtmlBlockProps = Schema.Struct({
   html: Schema.String,
   title: Schema.optional(Schema.String),
+  caption: Schema.optional(Schema.String),
   height: Schema.optional(Schema.Number),
   allowScripts: Schema.optional(Schema.Boolean),
   /**
@@ -450,6 +451,8 @@ export const HtmlBlock = Html.component({
           .on("click", Msg.ClickedExpand())
           .children(Maximize2Icon(h))
         : null,
+      // Only saved text belongs on the page. The inferred frame name is for accessibility.
+      h.props.title?.trim() ? h.div.key("title").class("docs-media-heading").children(h.props.title) : null,
       h.div.key("panel").class(HTML_PANEL_CLASSES).children(
         h.div
           .style({ minWidth: "0", height: expanded ? `${model.slotHeight ?? previewHeight}px` : undefined })
@@ -553,6 +556,7 @@ export const HtmlBlock = Html.component({
               ),
           ),
       ),
+      h.props.caption?.trim() ? h.figcaption.key("caption").children(h.props.caption) : null,
     );
     // Hosts scale the full block. Keep both control margins inside that boundary.
     return h.div.attrs({ class: "not-prose my-6 min-w-0", "data-docs-block-type": "html" }).children(figure);
@@ -570,6 +574,7 @@ export const htmlDescriptor: DocBlockDescriptor = {
         props: {
           html: stringProp(block, "html") ?? "",
           title: stringProp(block, "title"),
+          caption: stringProp(block, "caption"),
           height: typeof block.props["height"] === "number" ? block.props["height"] : undefined,
           allowScripts: block.props["allowScripts"] === true,
           colorScheme: ctx.colorScheme,

@@ -1,10 +1,39 @@
 import { copyFile, stat, truncate } from 'node:fs/promises';
+import { Schema } from 'effect';
 
 /** Delay before the next refused attempt: 1 s, 2 s, 4 s … capped at 60 s. */
 export const backoffMs = (attempt: number) => Math.min(1000 * 2 ** attempt, 60_000);
 
-/** A runtime may be replaced only when it holds no authoring task and no draft lease. */
-export const canActivate = (health: { tasks?: number; drafts?: number }) => !(health.tasks ?? 0) && !(health.drafts ?? 0);
+const counts = { tasks: Schema.Natural, drafts: Schema.Natural };
+export const hasAuthoringCounts = Schema.is(Schema.Struct(counts));
+/** Only explicit zeroes prove that the runtime holds no task or draft lease. */
+export const canActivate = (health: unknown) => hasAuthoringCounts(health) && health.tasks === 0 && health.drafts === 0;
+
+const isRuntimeHealth = Schema.is(Schema.Struct({
+  service: Schema.Literal('codecaine-docs-runtime'), build: Schema.String, ...counts,
+  newestTaskUseMs: Schema.optionalKey(Schema.Unknown),
+  patches: Schema.optionalKey(Schema.Unknown),
+  textMeasure: Schema.optionalKey(Schema.Unknown),
+}));
+
+/** Startup, both replacement paths and authenticated status must trust the same evidence. */
+export async function readRuntimeHealth(response: Response, build: string) {
+  if (!response.ok) throw new Error(`Runtime health returned HTTP ${response.status}`);
+  const health: unknown = await response.json();
+  if (!isRuntimeHealth(health) || health.build !== build) throw new Error('Invalid runtime health or build');
+  return health;
+}
+
+/** Never attach counts from an unavailable or superseded runtime to the current build. */
+export function authenticatedHealth(status: { build?: string | undefined }, activeRequests: number, health: Awaited<ReturnType<typeof readRuntimeHealth>> | undefined) {
+  if (!health || health.build !== status.build) {
+    return Response.json({ ...status, ready: false, tasks: null, drafts: null, activeRequests }, { status: 503 });
+  }
+  return Response.json({
+    ...status, tasks: health.tasks, drafts: health.drafts, activeRequests,
+    newestTaskUseMs: health.newestTaskUseMs ?? null, patches: health.patches ?? null, textMeasure: health.textMeasure,
+  });
+}
 
 /** Exponential backoff for refused attempts. `due()` is checked by the 1 s maintenance tick. */
 export function createBackoff(now: () => number = Date.now) {

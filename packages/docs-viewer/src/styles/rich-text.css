@@ -1,6 +1,24 @@
 /* Rich-text read surface: paragraphs, headings, list items and callout
    bodies. Shared by the workbench and docs-publish, like list-markers.css. */
 
+/* Saved titles and captions stay readable independently of the player or sandbox. */
+.docs-media-heading,
+.docs-html-block > figcaption {
+  font-size: var(--ds-font-size-ui-md);
+  line-height: var(--ds-line-height-ui);
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+.docs-media-heading {
+  margin-bottom: var(--ds-space-2);
+  font-weight: var(--ds-font-weight-semibold);
+  color: var(--docs-ink, var(--ds-color-text-ink));
+}
+.docs-html-block > figcaption {
+  margin-top: var(--ds-space-2);
+  color: var(--docs-muted, var(--ds-color-text-muted));
+}
+
 /* Expand sits in the outer margin, clear of the drawing and scrollbar.
    The opposite margin keeps the frame centered. Static pages need neither. */
 .docs-html-block {

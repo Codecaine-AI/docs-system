@@ -111,7 +111,7 @@ describe("rich-text component agent view", () => {
         "![Sample image](./assets/images/sample.png)\n*A bundled asset image (D30).*",
       );
       expect(richTextAgentView(fixtureBlock("video-1"), context)).toBe(
-        "> **Video** — https://www.youtube.com/watch?v=dQw4w9WgXcQ — An external video (YouTube).",
+        "> **Video: Docs walkthrough** — https://www.youtube.com/watch?v=dQw4w9WgXcQ — An external video (YouTube).",
       );
       expect(richTextAgentView(fixtureBlock("li-a"), context)).toBe("- First item");
       expect(richTextAgentView(fixtureBlock("p-invariant"), context)).toBe(

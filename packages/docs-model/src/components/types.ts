@@ -19,7 +19,7 @@ export type ComponentManifest = {
 export type BlockStateDefinition = {
   /** Closed schema for new blocks, blank inserts and tool discovery. */
   schema: TObject;
-  /** Closed superset for saved blocks. Extra properties can only be carried forward or removed. */
+  /** Closed superset for saved blocks, including editor copies and proposal replay. */
   storedSchema?: TObject;
   /** Per-type fact (D10): does this type carry delta text? */
   carriesText: boolean;

@@ -1,6 +1,6 @@
-import { existsSync } from 'node:fs';
-import { Data, Effect } from 'effect';
-import { canActivate, createLogOnce } from './activation-policy';
+import { lstat, realpath, stat } from 'node:fs/promises';
+import { Data, Effect, Schema } from 'effect';
+import { canActivate, createLogOnce, hasAuthoringCounts } from './activation-policy';
 
 /** An activation step failed: a runtime fetch, the swap, or a workspace the candidate could not rediscover. */
 export class ActivationFailed extends Data.TaggedError('ActivationFailed')<{ readonly message: string }> {}
@@ -16,6 +16,54 @@ export interface ActivationGuards<R> {
   closing(): boolean;
 }
 
+/** Capture before the first await. Even a request that finishes during a fetch invalidates the check. */
+export function activationWindow<R>(guards: ActivationGuards<R>) {
+  const active = guards.active();
+  const candidate = guards.candidate();
+  const requests = guards.requestRevision();
+  const registry = guards.registryRevision();
+  if (active === undefined || guards.closing() || guards.activeRequests() !== 0) return;
+  return {
+    active, candidate,
+    unchanged: () => !guards.closing() && guards.activeRequests() === 0 &&
+      guards.requestRevision() === requests && guards.registryRevision() === registry &&
+      guards.active() === active && guards.candidate() === candidate,
+  };
+}
+
+/** null means an absent registry entry. A broken link, inaccessible mount or
+ * non-directory is unknown (undefined) and must still block replacement. */
+export async function workspacePath(path: string) {
+  try { await lstat(path); } catch (error) {
+    return error instanceof Error && 'code' in error && error.code === 'ENOENT' ? null : undefined;
+  }
+  try { return (await stat(path)).isDirectory() ? await realpath(path) : undefined; } catch { return undefined; }
+}
+
+/** Registry history includes temporary worktrees. Keep absent paths in the
+ * snapshot so their return invalidates the attempt. Never skip the service root. */
+export async function workspaceSnapshot(workspaces: readonly string[], required: string | undefined,
+  resolveWorkspace = workspacePath) {
+  const paths = new Map<string, string | null>();
+  const entries = new Set(workspaces);
+  if (required) entries.add(required);
+  const observed = await Promise.all([...entries].map(async workspace => [workspace, await resolveWorkspace(workspace)] as const));
+  for (const [workspace, path] of observed) {
+    if (path === undefined || (path === null && workspace === required)) return;
+    paths.set(workspace, path);
+  }
+  return paths;
+}
+
+export function sameWorkspaces(before: Map<string, string | null>, after: Map<string, string | null> | undefined) {
+  return !!after && before.size === after.size && [...before].every(([key, path]) => after.get(key) === path);
+}
+
+const isDiscovery = Schema.is(Schema.Struct({
+  isError: Schema.optionalKey(Schema.Literal(false)),
+  structuredContent: Schema.Struct({ ok: Schema.Literal(true), scope: Schema.Struct({ workspace: Schema.String }) }),
+}));
+
 export type ActivationOutcome =
   /** Entry guard refused: no candidate, requests in flight, closing, or an activation already running. */
   | { status: 'skipped' }
@@ -27,59 +75,76 @@ export type ActivationOutcome =
 
 export interface ActivatorOptions<R> {
   /** GET (no body) or POST (body) a runtime path and return its JSON. */
-  fetchRuntime(runtime: R, path: string, body?: unknown): Promise<any>;
+  fetchRuntime(runtime: R, path: string, body?: unknown): Promise<unknown>;
   /** The registered workspaces to rediscover on the candidate. */
   workspaces(): readonly string[];
   /** Replace the active runtime with `next`. Runs only after every guard passed. */
   swap(next: R): Promise<void>;
   log?: (message: string) => void;
-  exists?: (path: string) => boolean;
+  requiredWorkspace?: string;
+  resolveWorkspace?: typeof workspacePath;
 }
 
 /**
- * Activation coordinator. Checks the active runtime's task/draft gate first, so a closed gate costs
+ * Activation coordinator. Snapshots the registry before checking the active runtime, so a closed gate costs
  * one /health fetch; rediscovers every workspace on the candidate right before the swap, so the
  * candidate sees current manifest exclusions; then re-checks the gate and the request, registry and
  * candidate guards before swapping.
  */
 export function createActivator<R>(options: ActivatorOptions<R>) {
   const log = options.log ?? (message => console.error(message));
-  const exists = options.exists ?? existsSync;
+  const resolveWorkspace = options.resolveWorkspace ?? workspacePath;
   const unavailable = createLogOnce(log);
   let activating = false;
 
-  /** The waiting outcome when the active runtime holds tasks or drafts, else undefined. */
-  const gate = (active: R | undefined): Effect.Effect<ActivationOutcome | undefined, ActivationFailed> => {
-    if (!active) return Effect.succeed(undefined);
-    return attempt(() => options.fetchRuntime(active, '/health')).pipe(
-      Effect.map((health): ActivationOutcome | undefined => canActivate(health) ? undefined : { status: 'waiting', tasks: health.tasks ?? 0, drafts: health.drafts ?? 0 }),
-    );
+  const registeredPath = async (workspace: string) => {
+    const path = await resolveWorkspace(workspace);
+    if (!path) {
+      unavailable.miss(workspace, `[docs] Registered workspace unavailable: ${workspace}`);
+      return path;
+    }
+    unavailable.hit(workspace, `[docs] Registered workspace available again: ${workspace}`);
+    return path;
   };
 
-  const activateEffect = (guards: ActivationGuards<R>, next: R) => Effect.gen(function* () {
-    const closed = yield* gate(guards.active());
+  /** The waiting outcome when a runtime holds tasks or drafts, else undefined. */
+  const gate = (runtime: R) => Effect.gen(function* () {
+    const health = yield* attempt(() => options.fetchRuntime(runtime, '/health'));
+    if (!hasAuthoringCounts(health)) return yield* new ActivationFailed({ message: 'Missing or invalid runtime authoring counts' });
+    if (!canActivate(health)) return { status: 'waiting', tasks: health.tasks, drafts: health.drafts } as const;
+  });
+
+  const activateEffect = (active: R, next: R, unchanged: () => boolean) => Effect.gen(function* () {
+    const snapshot = () => workspaceSnapshot(options.workspaces(), options.requiredWorkspace, registeredPath);
+    const paths = yield* attempt(snapshot);
+    if (!paths || !unchanged()) return { status: 'aborted' } as const;
+    const closed = yield* gate(active);
     if (closed) return closed;
-    const revision = guards.registryRevision();
-    const requests = guards.requestRevision();
-    for (const workspace of options.workspaces()) {
-      if (!exists(workspace)) { unavailable.miss(workspace, `[docs] Registered workspace unavailable: ${workspace}`); continue; }
-      unavailable.hit(workspace, `[docs] Registered workspace available again: ${workspace}`);
+    for (const [workspace, path] of paths) {
+      if (!unchanged()) return { status: 'aborted' } as const;
+      if (path === null) continue;
       const result = yield* attempt(() => options.fetchRuntime(next, '/rpc', { workspace, name: 'docs_capabilities', arguments: {} }));
-      if (result?.isError) return yield* new ActivationFailed({ message: 'Replacement could not rediscover registered workspace' });
+      if (!isDiscovery(result) || result.structuredContent.scope.workspace !== path) {
+        return yield* new ActivationFailed({ message: 'Replacement could not rediscover registered workspace' });
+      }
     }
-    const reopened = yield* gate(guards.active());
+    if (!unchanged()) return { status: 'aborted' } as const;
+    const candidateGate = yield* gate(next);
+    if (candidateGate) return candidateGate;
+    const reopened = yield* gate(active);
     if (reopened) return reopened;
-    if (guards.activeRequests() || requests !== guards.requestRevision() || revision !== guards.registryRevision() || guards.candidate() !== next || guards.closing()) return { status: 'aborted' } as const;
+    const current = yield* attempt(snapshot);
+    if (!sameWorkspaces(paths, current) || !unchanged()) return { status: 'aborted' } as const;
     yield* attempt(() => options.swap(next));
     return { status: 'activated' } as const;
   });
 
   /** Promise facade of one activation. It rejects with ActivationFailed. */
   function activate(guards: ActivationGuards<R>): Promise<ActivationOutcome> {
-    const next = guards.candidate();
-    if (next === undefined || guards.activeRequests() || guards.closing() || activating) return Promise.resolve({ status: 'skipped' });
+    const window = activationWindow(guards);
+    if (window?.candidate === undefined || activating) return Promise.resolve({ status: 'skipped' });
     activating = true;
-    return Effect.runPromise(activateEffect(guards, next).pipe(Effect.ensuring(Effect.sync(() => { activating = false; }))));
+    return Effect.runPromise(activateEffect(window.active, window.candidate, window.unchanged).pipe(Effect.ensuring(Effect.sync(() => { activating = false; }))));
   }
 
   return { activate, get activating() { return activating; } };

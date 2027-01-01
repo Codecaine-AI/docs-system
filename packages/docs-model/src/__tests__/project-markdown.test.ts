@@ -72,19 +72,21 @@ describe("projectToMarkdown — the sample fixture", () => {
     expect(markdown).toContain("*A bundled asset image (D30).*");
   });
 
-  it("lists HTML source without a generated or retired heading", () => {
-    for (const props of [{ html: "<b>Ready</b>" }, { html: "<b>Ready</b>", title: "Old", caption: "Unused" }]) {
-      const doc = docWith({ h: block("h", { type: "html", props }) }, ["h"]);
-      const text = projectToMarkdown(doc);
-      expect(text).toContain("> **HTML**\n\n```html-embed\n<b>Ready</b>\n```");
-      expect(text).not.toContain("Old");
-    }
+  it("keeps stored HTML labels outside the source fence and generates no title", () => {
+    const project = (metadata: Record<string, string>) => projectToMarkdown(docWith({
+      h: block("h", { type: "html", props: { html: "<b>Ready</b>", ...metadata } }),
+    }, ["h"]));
+    const source = "\n\n```html-embed\n<b>Ready</b>\n```";
+    expect(project({})).toContain("> **HTML**" + source);
+    expect(project({ caption: "Original note" })).toContain("> **HTML** — Original note" + source);
+    expect(project({ title: "HTML diagram", caption: "Line one\nLine two" }))
+      .toContain("> **HTML: HTML diagram** — Line one\n> Line two" + source);
   });
 
   it.each([
     ["projects a video as a labeled blockquote, greppable on '> **Video'", () => {
       expect(markdown).toContain(
-        "> **Video** — https://www.youtube.com/watch?v=dQw4w9WgXcQ — An external video (YouTube).",
+        "> **Video: Docs walkthrough** — https://www.youtube.com/watch?v=dQw4w9WgXcQ — An external video (YouTube).",
       );
       expect(markdown.match(/^> \*\*Video/m)).not.toBeNull();
     }],
@@ -107,12 +109,12 @@ describe("projectToMarkdown — the sample fixture", () => {
       );
       expect(projectToMarkdown(doc)).toContain("> **Video** — ./assets/videos/demo.mp4");
     }],
-    ["projects the bare label when neither url nor src is present", () => {
+    ["preserves a saved video title when neither url nor src is present", () => {
       const doc = docWith(
         { v: block("v", { type: "video", props: { title: "Missing target" } }) },
         ["v"],
       );
-      expect(projectToMarkdown(doc)).toContain("> **Video**");
+      expect(projectToMarkdown(doc)).toContain("> **Video: Missing target**");
     }],
   ])("%s", (_title: string, run: () => void | Promise<void>) => run());
 

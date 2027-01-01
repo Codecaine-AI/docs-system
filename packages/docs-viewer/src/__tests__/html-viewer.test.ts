@@ -82,7 +82,7 @@ test("expansion, zoom, and Escape reuse the iframe and restore focus", async () 
   const frame = container.querySelector("iframe")!;
   const source = frame.getAttribute("srcdoc");
   expect(frame.title).toBe("Counter");
-  expect(container.textContent).toBe("");
+  expect(container.textContent).toBe("Counter");
   expect(container.querySelector("[data-media-tile], [data-media-title]")).toBeNull();
   const expand = button("Expand HTML content");
   expand.focus();

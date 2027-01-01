@@ -35,7 +35,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Use this runbook when code, standards, or checkout paths change. Sync works through shared source rendering and explicit process reloads, not an automatic package-release resolver."
+          "insert": "Use this runbook to refresh a local development checkout and its clients. A local restart or snapshot does not release or test the apps and services that use Docs System."
         }
       ],
       "children": []
@@ -56,6 +56,21 @@
         },
         {
           "insert": " defines the runtime boundaries for this runbook."
+        },
+        {
+          "insert": " For a release rehearsal and checks on each consumer, follow "
+        },
+        {
+          "insert": "Release Docs System",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "40-guides/25-release-docs-system"
+            }
+          }
+        },
+        {
+          "insert": "."
         }
       ],
       "children": []

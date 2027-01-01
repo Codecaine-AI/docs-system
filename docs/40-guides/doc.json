@@ -19,6 +19,7 @@
         "guides-ops-h",
         "guides-ops-lead",
         "core-releases-guide",
+        "docs-system-release-guide",
         "pdf-export-guide",
         "github-pages-guide",
         "shared-env-guide"
@@ -207,6 +208,28 @@
         },
         {
           "insert": " covers preparing, publishing, and checking a product GitHub source release."
+        }
+      ],
+      "children": []
+    },
+    "docs-system-release-guide": {
+      "id": "docs-system-release-guide",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Release Docs System",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "40-guides/25-release-docs-system"
+            }
+          }
+        },
+        {
+          "insert": " covers rehearsing a release on an isolated host and checking each app and service that uses Docs System."
         }
       ],
       "children": []

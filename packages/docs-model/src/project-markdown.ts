@@ -74,8 +74,9 @@ import type { DocBlock, DocDocument } from "./doc-schema";
  *   misread as a broken image link by markdown tooling.
  * - `image` -> standard markdown image `![alt](src)` with an optional
  *   `*caption*` line beneath when `props.caption` is present.
+ * - `html` -> `> **HTML[: <title>]**[ — <caption>]` and a fenced html-embed block.
  * - `video` -> a labeled blockquote in the callout family's shape:
- *   `> **Video** — <url ?? src>[ — <caption>]` (external `url`
+ *   `> **Video[: <title>]** — <url ?? src>[ — <caption>]` (external `url`
  *   wins over the bundle-relative `src` when both are present). Chosen over
  *   a markdown image/link because the target is not an image asset and may
  *   be a bare provider URL; the leading `> **Video` token greps cleanly

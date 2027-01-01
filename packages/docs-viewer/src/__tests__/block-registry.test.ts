@@ -465,9 +465,26 @@ describe("image block type — resolveAssetSrc (TG7.3)", () => {
   ])("%s", (_title: string, run: () => void | Promise<void>) => run());
 });
 
+describe("HTML block type — descriptor", () => {
+  it("shows a saved title and caption outside the sandbox, with no generated name on untitled blocks", async () => {
+    const render = (props: Record<string, unknown>) => componentHtml(DocBlockRenderer, {
+      document: singleBlockDoc(block("html", { html: "<p>Map</p>", ...props })),
+    });
+    const saved = await render({ title: "HTML diagram", caption: "Routes <north>" });
+    const page = new DOMParser().parseFromString(saved, "text/html");
+    expect(page.querySelector("iframe")?.title).toBe("HTML diagram");
+    expect(page.querySelector("figcaption")?.textContent).toBe("Routes <north>");
+    expect(page.body.textContent).toBe("HTML diagramRoutes <north>");
+    const fresh = await render({});
+    expect(fresh).toContain('title="HTML content"');
+    expect(fresh).not.toContain(">HTML content<");
+    expect(fresh).not.toContain("<figcaption");
+  });
+});
+
 describe("video block type — descriptor", () => {
   it.each([
-    ["uses the legacy title to name the provider link and displays the caption", async () => {
+    ["shows the saved title and caption and names the provider link", async () => {
       const descriptor = getDocBlockDescriptor("video");
       expect(descriptor).not.toBeNull();
       const html = await viewHtml((h) => descriptor!.render(h, block("video", {
@@ -483,7 +500,7 @@ describe("video block type — descriptor", () => {
       expect(html).toContain('data-video-provider="youtube"');
       expect(html).toContain('href="https://www.youtube.com/watch?v=dQw4w9WgXcQ"');
       expect(html).toContain('aria-label="Watch Docs walkthrough (youtube.com/watch?v=dQw4w9WgXcQ)"');
-      expect(html).not.toContain(">Docs walkthrough<");
+      expect(html).toContain(">Docs walkthrough<");
       expect(html).toContain("An external video.");
     }],
     ["renders a link card (never an iframe) for a non-provider url", async () => {

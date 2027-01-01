@@ -10,8 +10,8 @@ import { DESIGN_SYSTEM_PREFIX, designSystemAssets } from './design-system-assets
 import { deviceSearchRoots, emptyDeviceScan, scanDevice, scanWarning, type DeviceScan } from './device-discovery';
 import { currentEnv, readSetting } from '../codecaine-env';
 import { Config as EffectConfig, Data, Effect } from 'effect';
-import { createActivator } from './activation';
-import { canActivate, createBackoff, createStateLog, rotateLog } from './activation-policy';
+import { activationWindow, createActivator, sameWorkspaces, workspaceSnapshot } from './activation';
+import { authenticatedHealth, canActivate, createBackoff, createStateLog, readRuntimeHealth, rotateLog } from './activation-policy';
 import { hasUpstreamKey, loadUpstreamKey, UPSTREAM_KEY_HEADER, upstreamRefusal, viewerEnabled } from './upstream-guard';
 import { collectRuntimeSourceHashes, resolveCanvasAuthoringDir } from './runtime-sources';
 import { exitOnRootMarkerProblems, ROOT_MARKER_EXIT } from '../root-marker';
@@ -77,7 +77,10 @@ const version = (await Bun.file(join(packageRoot, 'package.json')).json()).versi
 const startedAt = new Date().toISOString();
 function status() { return { service: 'codecaine-docs', pid: process.pid, version, startedAt, packageRoot, central: true, ready: !!active && (!viewerOn || !!viteUrl), viewer: viewerOn, build: active?.hash, buildState, error, port: server.port, projects: registry.projects.length, sourceRoot: config.sourceRoot }; }
 async function runtimeFetch(runtime: Runtime, path: string, body?: unknown) {
-  return fetch(new URL(path, runtime.url), { method: body === undefined ? 'GET' : 'POST', headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' }, ...(body === undefined ? {} : { body: JSON.stringify(body) }), signal: AbortSignal.timeout(15000) });
+  return fetch(new URL(path, runtime.url), { method: body === undefined ? 'GET' : 'POST', headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' }, ...(body === undefined ? {} : { body: JSON.stringify(body) }), signal: AbortSignal.timeout(15000), redirect: 'error' });
+}
+async function runtimeHealth(runtime: Runtime) {
+  return readRuntimeHealth(await runtimeFetch(runtime, '/health'), runtime.hash);
 }
 async function remember(discovery: any) {
   if (!discovery?.ok || typeof discovery.workspace !== 'string' || !Array.isArray(discovery.projects)) return;
@@ -158,8 +161,7 @@ const startRuntimeEffect = (build: { hash: string; file: string }) => Effect.gen
       Effect.timeoutOrElse({ duration: 30000, orElse: () => Effect.fail(new SupervisorError({ message: 'Runtime startup timed out' })) }),
     );
     const runtime = { process: child, url: `http://127.0.0.1:${port}`, ...build };
-    const health = yield* attempt(async () => await (await runtimeFetch(runtime, '/health')).json() as any);
-    if (health.service !== 'codecaine-docs-runtime' || health.build !== build.hash) return yield* new SupervisorError({ message: 'Replacement runtime failed its health check' });
+    yield* attempt(() => runtimeHealth(runtime));
     drain(reader);
     return runtime;
   }).pipe(Effect.tapError(() => Effect.sync(() => child.kill())));
@@ -180,13 +182,19 @@ async function swap(next: Runtime) {
   console.error(`[docs] Activated ${next.hash.slice(0, 12)}`);
 }
 const activator = createActivator<Runtime>({
-  fetchRuntime: async (runtime, path, body) => (await runtimeFetch(runtime, path, body)).json(),
+  fetchRuntime: async (runtime, path, body) => {
+    if (path === '/health') return runtimeHealth(runtime);
+    const response = await runtimeFetch(runtime, path, body);
+    if (!response.ok) throw new SupervisorError({ message: `Runtime discovery returned HTTP ${response.status}` });
+    return response.json();
+  },
   workspaces: () => registry.workspaces,
+  requiredWorkspace: config.workspace,
   swap,
 });
 const activationGuards = {
-  candidate: () => candidate,
-  active: () => active,
+  candidate: () => candidate?.process.exitCode === null ? candidate : undefined,
+  active: () => active?.process.exitCode === null ? active : undefined,
   activeRequests: () => activeRequests,
   requestRevision: () => requestRevision,
   registryRevision: () => registryRevision,
@@ -204,8 +212,10 @@ async function activate() {
     buildState = 'waiting-for-authoring-tasks';
     waitLog.report(`[docs] Replacement runtime waiting for ${outcome.tasks} authoring tasks, ${outcome.drafts} drafts`);
     activationBackoff.refuse();
-  } else if (outcome.status === 'aborted') activationBackoff.refuse();
-  else if (outcome.status === 'activated') activationBackoff.reset();
+  } else if (outcome.status === 'aborted') {
+    buildState = 'waiting-for-stable-state';
+    activationBackoff.refuse();
+  } else if (outcome.status === 'activated') activationBackoff.reset();
 }
 async function rebuild() {
   if (busy) { queued = true; return; }
@@ -294,8 +304,9 @@ const handler = async (request: Request, host: Bun.Server<SocketData>): Promise<
   if (['/rpc', '/tools', '/health', '/shutdown'].includes(url.pathname) || /^\/projects\/[^/]+\/api\//.test(url.pathname)) {
     if (!authenticated) return new Response('Unauthorized', { status: 401 });
     if (url.pathname === '/health') {
-      const runtimeHealth = active ? await (await runtimeFetch(active, '/health')).json() as any : {};
-      return Response.json({ ...status(), tasks: runtimeHealth.tasks ?? 0, drafts: runtimeHealth.drafts ?? 0, newestTaskUseMs: runtimeHealth.newestTaskUseMs ?? null, patches: runtimeHealth.patches ?? null, textMeasure: runtimeHealth.textMeasure, activeRequests });
+      const runtime = active;
+      const health = runtime && await runtimeHealth(runtime).catch(() => undefined);
+      return authenticatedHealth(status(), activeRequests, runtime === active ? health : undefined);
     }
     if (url.pathname === '/shutdown') return Response.json({ stopped: false, reason: 'Managed by the background service; use the background stop command.' }, { status: 409 });
     return proxyRuntime(request, url.pathname);
@@ -398,21 +409,23 @@ let selfPending = false;
 async function updateSupervisor() {
   if (selfQueued) return; selfQueued = true;
   try {
-    if (activeRequests || busy || activator.activating) return;
-    if (active) {
-      const health = await (await runtimeFetch(active, '/health')).json() as any;
-      if (!canActivate(health)) { buildState = 'waiting-for-authoring-tasks'; updateBackoff.refuse(); return; }
-    }
+    const window = activationWindow(activationGuards);
+    if (!window || busy || activator.activating) return;
+    const paths = await workspaceSnapshot(registry.workspaces, config.workspace);
+    if (!paths) { buildState = 'waiting-for-workspaces'; updateBackoff.refuse(); return; }
+    const idle = async () => {
+      const health = await runtimeHealth(window.active);
+      if (!canActivate(health)) { buildState = 'waiting-for-authoring-tasks'; return false; }
+      const current = await workspaceSnapshot(registry.workspaces, config.workspace);
+      if (!sameWorkspaces(paths, current)) {
+        buildState = 'waiting-for-workspaces'; return false;
+      }
+      return window.unchanged() && !busy && !activator.activating;
+    };
+    if (!await idle()) { updateBackoff.refuse(); return; }
     const result = await Bun.build({ entrypoints: [join(packageRoot, 'src/background/supervisor.ts')], target: 'bun', format: 'esm' });
     if (!result.success) { error = result.logs.map(String).join('\n'); buildState = 'build-failed-serving-previous'; selfPending = false; return; }
-    // Requests may have started while building. Retry once the authority is idle.
-    if (activeRequests) { updateBackoff.refuse(); return; }
-    const requests = requestRevision;
-    if (active) {
-      const health = await (await runtimeFetch(active, '/health')).json() as any;
-      if (!canActivate(health)) { updateBackoff.refuse(); return; }
-    }
-    if (activeRequests || requests !== requestRevision) { updateBackoff.refuse(); return; }
+    if (!await idle() || !window.unchanged()) { updateBackoff.refuse(); return; }
     closing = true;
     const current = join(stateDir, 'background-current.mjs');
     const temporary = current + '.tmp';
@@ -422,7 +435,7 @@ async function updateSupervisor() {
     buildState = 'restarting-service';
     closing = false;
     await shutdown(75);
-  } catch (e) { closing = false; error = String(e); buildState = 'build-failed-serving-previous'; selfPending = false; }
+  } catch (e) { closing = false; error = String(e); buildState = 'build-failed-serving-previous'; updateBackoff.refuse(); }
   finally { selfQueued = false; }
 }
 for (const root of runtimeRoots) if (existsSync(root)) {

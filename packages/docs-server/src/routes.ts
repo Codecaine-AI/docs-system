@@ -155,7 +155,7 @@ function toSnakeCaseWire(value: unknown): unknown {
  *   POST /api/code-themes/import            -> 201 { codeTheme, path, provenance, warnings } | 400 | 403 themeLocked | 409 no root
  *                                              body { from?: "auto"|"cursor"|"vscode", id?, name? } — editor
  *                                              sources only; file paths are CLI-only (`docs code-theme import --from <path>`)
- *   POST /api/ops                           -> doc ops or one forwarded canvas/sequence action | 400/409/423
+ *   POST /api/ops                           -> doc ops or one forwarded canvas/sequence action | 400/409/422/423/428
  *   GET  /api/annotations?path=             -> { annotations, hash }
  *   POST /api/annotations                   -> 201 { annotation, annotations, hash } | 409/423
  *   POST /api/annotations/:annotationId/replies -> { annotations, hash } | 404/409/423
@@ -712,16 +712,22 @@ export function createDocsRoutes(
           };
         }
 
+        // An old slash command, a cross-page paste and an undo can send the
+        // same insert, including the same title and markup. Only the factory
+        // that creates a fresh block can safely omit a generated default.
         const result = await store.applyDocOps(
           body.path,
           ops,
           body.expected_hash,
           body.session_id,
+          "editor",
+          body.preserves_media_text,
         );
         if (!result.ok) {
           set.status = result.status;
           return {
             detail: result.detail,
+            code: result.code,
             current_hash: result.current_hash,
             expected_hash: result.expected_hash,
             issues: result.issues,
@@ -746,6 +752,7 @@ export function createDocsRoutes(
           expected_canvas_hash: t.Optional(t.String()),
           expected_sequence_hash: t.Optional(t.String()),
           session_id: t.Optional(t.String()),
+          preserves_media_text: t.Optional(t.Boolean()),
         }),
       },
     )
@@ -927,7 +934,7 @@ export function createDocsRoutes(
           ...(body.annotation_id !== undefined ? { annotationId: body.annotation_id } : {}),
           ...(body.alias !== undefined ? { alias: body.alias } : {}),
           ...(body.session_id !== undefined ? { sessionId: body.session_id } : {}),
-        });
+        }, "editor");
         if (!result.ok) {
           set.status = result.status;
           return {

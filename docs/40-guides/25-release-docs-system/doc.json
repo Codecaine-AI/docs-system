@@ -1,0 +1,918 @@
+{
+  "schemaVersion": 1,
+  "id": "doc-a61eccc9c389ac080aa60c825b05a781",
+  "title": "Release Docs System",
+  "root": "root",
+  "blocks": {
+    "root": {
+      "id": "root",
+      "type": "paragraph",
+      "props": {},
+      "children": [
+        "scope",
+        "states",
+        "approval",
+        "inventory",
+        "setup",
+        "capture",
+        "plan",
+        "coverage",
+        "prepare",
+        "source",
+        "matrix",
+        "pack",
+        "pins",
+        "stage",
+        "gate",
+        "switch",
+        "host",
+        "routes",
+        "guards",
+        "activate",
+        "verify",
+        "probes",
+        "protocol",
+        "run",
+        "targets",
+        "recover",
+        "status",
+        "repair",
+        "rollback",
+        "renew"
+      ]
+    },
+    "scope": {
+      "id": "scope",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Rehearse only on one isolated host with scratch pages. The #185 mixed-version matrix blocks live rollout. Report each target separately. Every instance must pass both checks."
+        }
+      ],
+      "children": []
+    },
+    "states": {
+      "id": "states",
+      "type": "structured-table",
+      "props": {
+        "columns": [
+          "State",
+          "Evidence for each target"
+        ],
+        "rows": [
+          [
+            "Ready",
+            "All mandatory checks and reviews pass on the current PR head."
+          ],
+          [
+            "Merged",
+            "The target branch contains the merge commit."
+          ],
+          [
+            "Staged",
+            [
+              {
+                "insert": "Fleet confirms the planned build hash in "
+              },
+              {
+                "insert": "staged.json",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": "."
+              }
+            ]
+          ],
+          [
+            "Verified",
+            "Fresh probes confirm the running build and its behavior."
+          ]
+        ],
+        "title": "Release evidence in order"
+      },
+      "children": []
+    },
+    "approval": {
+      "id": "approval",
+      "type": "callout",
+      "props": {
+        "tone": "warning"
+      },
+      "text": [
+        {
+          "insert": "Full send approves only the merge. Get deployment approval before a merge that deploys. Get separate approval for live staging and activation by exact release ID, targets and actions. Input changes invalidate approval."
+        }
+      ],
+      "children": []
+    },
+    "inventory": {
+      "id": "inventory",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Check the Inventory"
+        }
+      ],
+      "children": []
+    },
+    "setup": {
+      "id": "setup",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "From the Fleet root, substitute "
+        },
+        {
+          "insert": "docs-release/docs-release",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " for "
+        },
+        {
+          "insert": "docs-release",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " and replace uppercase placeholders. Use trusted, disposable repos. See "
+        },
+        {
+          "insert": "docs-release/README.md",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " for formats and host registration."
+        }
+      ],
+      "children": []
+    },
+    "capture": {
+      "id": "capture",
+      "type": "list-item",
+      "props": {
+        "ordered": true
+      },
+      "text": [
+        {
+          "insert": "Copy "
+        },
+        {
+          "insert": "docs-release/inventory.json",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " into an isolated "
+        },
+        {
+          "insert": "SNAPSHOT",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ". List every window, offline copy, service and development client. Capture "
+        },
+        {
+          "insert": "sources/",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " and "
+        },
+        {
+          "insert": "clients.json",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " independently, including installed packages and loaded revisions."
+        }
+      ],
+      "children": []
+    },
+    "plan": {
+      "id": "plan",
+      "type": "list-item",
+      "props": {
+        "ordered": true
+      },
+      "text": [
+        {
+          "insert": "Set the candidate commit and each loaded baseline in "
+        },
+        {
+          "insert": "source.json",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ". Run "
+        },
+        {
+          "insert": "docs-release plan SNAPSHOT",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ". Stop on unknown consumers, missing checks, unreachable clients or conflicting versions."
+        }
+      ],
+      "children": []
+    },
+    "coverage": {
+      "id": "coverage",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "plan",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " only checks inventory. It cannot detect clients missing from both captures. Check dynamic aliases and unsupported package managers separately."
+        }
+      ],
+      "children": []
+    },
+    "prepare": {
+      "id": "prepare",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Pin and Stage the Builds"
+        }
+      ],
+      "children": []
+    },
+    "source": {
+      "id": "source",
+      "type": "list-item",
+      "props": {
+        "ordered": true
+      },
+      "text": [
+        {
+          "insert": "Follow "
+        },
+        {
+          "insert": "Release Core Products",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "40-guides/20-release-core-products"
+            }
+          }
+        },
+        {
+          "insert": " for the source release. Pin merged tips, fetched bases, reviewed paths, submodules, tool versions and lockfile hashes in "
+        },
+        {
+          "insert": "pins.json",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": "."
+        }
+      ],
+      "children": []
+    },
+    "matrix": {
+      "id": "matrix",
+      "type": "list-item",
+      "props": {
+        "ordered": true
+      },
+      "text": [
+        {
+          "insert": "Run these commands from the clean, linked Docs candidate for each linked baseline. Save "
+        },
+        {
+          "insert": "schema/SHA.json",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " and "
+        },
+        {
+          "insert": "schema/SHA.matrix.json",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " under "
+        },
+        {
+          "insert": "SNAPSHOT",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " by full baseline commit. All four editor/server pairs must preserve paste and handle media cuts safely."
+        }
+      ],
+      "children": [
+        "baseline-commands"
+      ]
+    },
+    "baseline-commands": {
+      "id": "baseline-commands",
+      "type": "code",
+      "props": {
+        "language": "bash"
+      },
+      "text": [
+        {
+          "insert": "bun scripts/docs-release-schema.ts snapshot --root BASELINE\nnode scripts/docs-release-matrix.mjs BASELINE"
+        }
+      ],
+      "children": []
+    },
+    "pack": {
+      "id": "pack",
+      "type": "list-item",
+      "props": {
+        "ordered": true
+      },
+      "text": [
+        {
+          "insert": "Create an empty "
+        },
+        {
+          "insert": "STORE",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " with mode "
+        },
+        {
+          "insert": "0700",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " outside checkouts and "
+        },
+        {
+          "insert": "SNAPSHOT",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ". Run "
+        },
+        {
+          "insert": "docs-release pack SNAPSHOT --store STORE",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ". Check the "
+        },
+        {
+          "insert": "docs-publish",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " archive hash and pin the same bytes in both Knowledge packages, Studio and the site."
+        }
+      ],
+      "children": []
+    },
+    "pins": {
+      "id": "pins",
+      "type": "list-item",
+      "props": {
+        "ordered": true
+      },
+      "text": [
+        {
+          "insert": "Refresh consumer pins and the snapshot after fixture merges. Run "
+        },
+        {
+          "insert": "docs-release stage-plan SNAPSHOT",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " to pin inputs. Review actions and use "
+        },
+        {
+          "insert": "releaseId",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " as "
+        },
+        {
+          "insert": "RELEASE_ID",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": "."
+        }
+      ],
+      "children": []
+    },
+    "stage": {
+      "id": "stage",
+      "type": "list-item",
+      "props": {
+        "ordered": true
+      },
+      "text": [
+        {
+          "insert": "Run "
+        },
+        {
+          "insert": "docs-release stage SNAPSHOT --store STORE",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ". Fleet runs the schema gate, checks frozen installs and archive contents, then hashes builds. Inspect "
+        },
+        {
+          "insert": "STORE/RELEASE_ID/staged.json",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": "."
+        }
+      ],
+      "children": []
+    },
+    "gate": {
+      "id": "gate",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Stop on missing evidence, changed inputs or incompatible schemas. Rebuild the Slides shell from the pinned Docs source. For schema changes, confirm the hub, servers and all compatible readers before enabling writers."
+        }
+      ],
+      "children": []
+    },
+    "switch": {
+      "id": "switch",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Switch the Scratch Routes"
+        }
+      ],
+      "children": []
+    },
+    "host": {
+      "id": "host",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Use one host and a private SQLite database "
+        },
+        {
+          "insert": "DB",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " outside "
+        },
+        {
+          "insert": "STORE",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " for all routes. Fleet cannot install services or switch machines atomically."
+        }
+      ],
+      "children": []
+    },
+    "routes": {
+      "id": "routes",
+      "type": "list-item",
+      "props": {
+        "ordered": true
+      },
+      "text": [
+        {
+          "insert": "Register current and staged hashes against private origins. Route writes through the gateway. Each "
+        },
+        {
+          "insert": "verify only",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " target must already serve its staged hash."
+        }
+      ],
+      "children": []
+    },
+    "guards": {
+      "id": "guards",
+      "type": "list-item",
+      "props": {
+        "ordered": true
+      },
+      "text": [
+        {
+          "insert": "Track requests, tasks, drafts, leases, dirty windows and workspaces in "
+        },
+        {
+          "insert": "DB",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ". Stop if reporting fails or writes bypass the gateway. Never substitute zero for unknown counts."
+        }
+      ],
+      "children": []
+    },
+    "activate": {
+      "id": "activate",
+      "type": "list-item",
+      "props": {
+        "ordered": true
+      },
+      "text": [
+        {
+          "insert": "Run "
+        },
+        {
+          "insert": "docs-release activate RELEASE_ID --store STORE --host-db DB",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ". Fleet pauses writes and rechecks guards and builds within 59 seconds by default. A blocker reopens the old routes."
+        }
+      ],
+      "children": []
+    },
+    "verify": {
+      "id": "verify",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Check Every Running Instance"
+        }
+      ],
+      "children": []
+    },
+    "probes": {
+      "id": "probes",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Map each target in "
+        },
+        {
+          "insert": "PROBES.json",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " to a trusted argument array starting with the executable. Fleet runs probes locally. Measure running targets independently of staged files."
+        }
+      ],
+      "children": []
+    },
+    "protocol": {
+      "id": "protocol",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Read JSON from standard input. Return "
+        },
+        {
+          "insert": "target",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", "
+        },
+        {
+          "insert": "epoch",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " and "
+        },
+        {
+          "insert": "nonce",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " unchanged with fresh hashes and behavior results on standard output. See "
+        },
+        {
+          "insert": "docs-release/verification.py",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " for JSON formats."
+        }
+      ],
+      "children": []
+    },
+    "run": {
+      "id": "run",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "After activation, run "
+        },
+        {
+          "insert": "docs-release verify RELEASE_ID --store STORE --host-db DB --probes PROBES.json",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ". Include unchanged clients. Record release ID, target, expected and observed hashes, behavior and time."
+        }
+      ],
+      "children": []
+    },
+    "targets": {
+      "id": "targets",
+      "type": "structured-table",
+      "props": {
+        "columns": [
+          "Target",
+          "Match to the release",
+          "Test on scratch data"
+        ],
+        "rows": [
+          [
+            "Central Docs",
+            "Active hub revision and hash",
+            "Create a page, save and undo."
+          ],
+          [
+            "Central Knowledge",
+            "Editor and server theme hashes",
+            "Save a themed page through the hub."
+          ],
+          [
+            "Local Docs",
+            "Hub and editor hashes",
+            "Save and reopen a page."
+          ],
+          [
+            "Offline copy",
+            "Installed and loaded hashes",
+            "Disconnect and open the page."
+          ],
+          [
+            "Open windows",
+            "Build in each tab",
+            "Preserve edits across reload. Undo a new edit."
+          ],
+          [
+            "Content Studio",
+            "Editor and local hub hashes",
+            "Save and reopen a script."
+          ],
+          [
+            [
+              {
+                "insert": "Slides "
+              },
+              {
+                "insert": "/stage/",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Shell and assets from pinned Docs source",
+            "Run the deck walkthrough at 640, 960, 1280 and 1920 pixels."
+          ],
+          [
+            "Published site copy",
+            "Railway revision and article assets",
+            "Expand a visual in an article."
+          ],
+          [
+            "Local draft",
+            "Editor hash and proxy destination",
+            "Save and undo through the local hub."
+          ],
+          [
+            "Development clients",
+            "Running MCP and CLI versions per host",
+            "Check local and central routing."
+          ]
+        ],
+        "title": "Runtime checks by target"
+      },
+      "children": []
+    },
+    "recover": {
+      "id": "recover",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Recover and Repeat the Checks"
+        }
+      ],
+      "children": []
+    },
+    "status": {
+      "id": "status",
+      "type": "list-item",
+      "props": {
+        "ordered": true
+      },
+      "text": [
+        {
+          "insert": "Run "
+        },
+        {
+          "insert": "docs-release status RELEASE_ID --store STORE --host-db DB",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " after interruption or failure. Check the named target and failed check. Unreachable targets, changed routes and evidence older than 15 minutes block verification."
+        }
+      ],
+      "children": []
+    },
+    "repair": {
+      "id": "repair",
+      "type": "list-item",
+      "props": {
+        "ordered": true
+      },
+      "text": [
+        {
+          "insert": "Repair without losing drafts or forcing restarts. Run "
+        },
+        {
+          "insert": "docs-release resume RELEASE_ID --store STORE --host-db DB",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " with the same ID. Repeat the full "
+        },
+        {
+          "insert": "verify",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " command for all targets and keep both results."
+        }
+      ],
+      "children": []
+    },
+    "rollback": {
+      "id": "rollback",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Get separate rollback approval for the same ID. After a confirmed or uncertain save on a changed build, keep compatible readers and fix forward. Never restore document data."
+        }
+      ],
+      "children": []
+    },
+    "renew": {
+      "id": "renew",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "If a Docs task expires, repeat "
+        },
+        {
+          "insert": "docs_begin",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " and refresh required guidance. Reconcile each page with "
+        },
+        {
+          "insert": "docs_read",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ". Edit with the new "
+        },
+        {
+          "insert": "task_id",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " and fresh "
+        },
+        {
+          "insert": "expected_hash",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ". Repeat "
+        },
+        {
+          "insert": "docs_check",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " with that task."
+        }
+      ],
+      "children": []
+    }
+  }
+}

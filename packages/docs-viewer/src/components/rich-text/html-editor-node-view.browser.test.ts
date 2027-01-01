@@ -22,7 +22,7 @@ test("the HTML block sizes its sandboxed frame and expands and closes inside the
   const node = page.locator(".node-docHtml")
   const frame = node.locator("iframe[data-docs-html-frame]")
   expect(await frame.getAttribute("title")).toBe("Diagram")
-  expect(await node.textContent()).toBe("")
+  expect(await node.textContent()).toBe("Diagram")
   expect(await frame.getAttribute("sandbox")).toBe("allow-scripts")
   expect(await frame.getAttribute("referrerpolicy")).toBe("no-referrer")
   // The bridge reports the artifact's 900px height; the inline area stops at min(600px, 70vh) and scrolls.
