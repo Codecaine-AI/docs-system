@@ -10,7 +10,7 @@ import { DESIGN_SYSTEM_PREFIX, designSystemAssets } from './design-system-assets
 import { deviceSearchRoots, emptyDeviceScan, scanDevice, scanWarning, type DeviceScan } from './device-discovery';
 import { currentEnv, readSetting } from '../codecaine-env';
 import { Config as EffectConfig, Data, Effect } from 'effect';
-import { activationWindow, createActivator, workspacePath } from './activation';
+import { activationWindow, createActivator, sameWorkspaces, workspaceSnapshot } from './activation';
 import { authenticatedHealth, canActivate, createBackoff, createStateLog, readRuntimeHealth, rotateLog } from './activation-policy';
 import { hasUpstreamKey, loadUpstreamKey, UPSTREAM_KEY_HEADER, upstreamRefusal, viewerEnabled } from './upstream-guard';
 import { collectRuntimeSourceHashes, resolveCanvasAuthoringDir } from './runtime-sources';
@@ -189,6 +189,7 @@ const activator = createActivator<Runtime>({
     return response.json();
   },
   workspaces: () => registry.workspaces,
+  requiredWorkspace: config.workspace,
   swap,
 });
 const activationGuards = {
@@ -211,8 +212,10 @@ async function activate() {
     buildState = 'waiting-for-authoring-tasks';
     waitLog.report(`[docs] Replacement runtime waiting for ${outcome.tasks} authoring tasks, ${outcome.drafts} drafts`);
     activationBackoff.refuse();
-  } else if (outcome.status === 'aborted') activationBackoff.refuse();
-  else if (outcome.status === 'activated') activationBackoff.reset();
+  } else if (outcome.status === 'aborted') {
+    buildState = 'waiting-for-stable-state';
+    activationBackoff.refuse();
+  } else if (outcome.status === 'activated') activationBackoff.reset();
 }
 async function rebuild() {
   if (busy) { queued = true; return; }
@@ -408,15 +411,15 @@ async function updateSupervisor() {
   try {
     const window = activationWindow(activationGuards);
     if (!window || busy || activator.activating) return;
-    let paths: (string | undefined)[] | undefined;
+    const paths = await workspaceSnapshot(registry.workspaces, config.workspace);
+    if (!paths) { buildState = 'waiting-for-workspaces'; updateBackoff.refuse(); return; }
     const idle = async () => {
       const health = await runtimeHealth(window.active);
       if (!canActivate(health)) { buildState = 'waiting-for-authoring-tasks'; return false; }
-      const current = await Promise.all(registry.workspaces.map(workspacePath));
-      if (current.some((path, i) => !path || (paths && paths[i] !== path))) {
+      const current = await workspaceSnapshot(registry.workspaces, config.workspace);
+      if (!sameWorkspaces(paths, current)) {
         buildState = 'waiting-for-workspaces'; return false;
       }
-      paths = current;
       return window.unchanged() && !busy && !activator.activating;
     };
     if (!await idle()) { updateBackoff.refuse(); return; }

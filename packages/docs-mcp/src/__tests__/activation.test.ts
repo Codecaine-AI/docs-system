@@ -1,8 +1,8 @@
 import { expect, test } from 'bun:test';
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, realpath, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { createActivator, type ActivationGuards } from '../background/activation';
+import { createActivator, sameWorkspaces, workspaceSnapshot, workspacePath, type ActivationGuards } from '../background/activation';
 
 type Rt = { name: string };
 const idle = { tasks: 0, drafts: 0 };
@@ -15,6 +15,7 @@ function harness(options: {
   onHealth?: (call: number) => void;
   onDiscover?: (workspace: string) => void | Promise<void>;
   discovery?: (workspace: string) => unknown;
+  filesystem?: boolean;
   exists?: (path: string) => boolean;
 }) {
   const state = { active: { name: 'active' } as Rt | undefined, candidate: { name: 'candidate' } as Rt | undefined, activeRequests: 0, requestRevision: 0, registryRevision: 0, closing: false };
@@ -38,7 +39,7 @@ function harness(options: {
     workspaces: () => options.workspaces ?? ['/ws/a'],
     swap: async next => { swaps.push(next); state.active = next; state.candidate = undefined; },
     log: message => logs.push(message),
-    resolveWorkspace: async path => options.exists?.(path) === false ? undefined : path,
+    resolveWorkspace: options.filesystem ? workspacePath : async path => options.exists?.(path) === false ? undefined : path,
   });
   const guards: ActivationGuards<Rt> = {
     candidate: () => state.candidate,
@@ -188,7 +189,7 @@ test('an unavailable workspace is logged once across attempts, and once when it 
   const h = harness({ health: [], workspaces: ['/ws/gone'], exists: () => present });
   expect(await h.activate()).toEqual({ status: 'aborted' });
   expect(await h.activate()).toEqual({ status: 'aborted' });
-  expect(h.calls).toEqual(['health:active', 'health:active']);
+  expect(h.calls).toEqual([]);
   expect(h.swaps).toEqual([]);
   expect(h.state.active?.name).toBe('active');
   present = true;
@@ -209,4 +210,54 @@ test('a manifest change made while the candidate waits is in the candidate disco
     expect((await h.activate()).status).toBe('activated');
     expect(seen).toEqual([{ exclude: ['drafts/**'] }]);
   } finally { await rm(workspace, { recursive: true, force: true }); }
+});
+
+test('a deleted registry entry does not prevent rediscovery of live workspaces', async () => {
+  const root = await realpath(await mkdtemp(join(tmpdir(), 'docs-retired-')));
+  try {
+    const retired = join(root, 'worktree');
+    await mkdir(retired);
+    await rm(retired, { recursive: true });
+    const h = harness({ health: [], workspaces: [retired, root], filesystem: true });
+    expect(await h.activate()).toEqual({ status: 'activated' });
+    expect(h.calls.filter(call => call.startsWith('discover:'))).toEqual(['discover:candidate:' + root]);
+  } finally { await rm(root, { recursive: true, force: true }); }
+});
+
+test('a returning workspace and a broken symlink both prevent activation', async () => {
+  const root = await realpath(await mkdtemp(join(tmpdir(), 'docs-returning-')));
+  try {
+    const retired = join(root, 'worktree');
+    const h = harness({ health: [], workspaces: [retired, root], filesystem: true,
+      onDiscover: async () => { await mkdir(retired); } });
+    expect(await h.activate()).toEqual({ status: 'aborted' });
+    expect(h.swaps).toEqual([]);
+    await symlink(join(root, 'absent'), join(root, 'link'));
+    const broken = harness({ health: [], workspaces: [join(root, 'link')], filesystem: true });
+    expect(await broken.activate()).toEqual({ status: 'aborted' });
+    expect(broken.swaps).toEqual([]);
+  } finally { await rm(root, { recursive: true, force: true }); }
+});
+
+test('supervisor snapshots require the service root and compare absent and moved paths', async () => {
+  const root = await realpath(await mkdtemp(join(tmpdir(), 'docs-workspaces-')));
+  try {
+    const old = join(root, 'deleted');
+    const link = join(root, 'linked');
+    await symlink(root, link);
+    const read = () => workspaceSnapshot([old, link], root);
+    const before = await read();
+    expect(before?.get(old)).toBeNull();
+    expect(await workspaceSnapshot([root], old)).toBeUndefined();
+    expect(sameWorkspaces(before!, await read())).toBe(true);
+    await rm(link);
+    await mkdir(link);
+    expect(sameWorkspaces(before!, await read())).toBe(false);
+    const moved = await read();
+    await mkdir(old);
+    expect(sameWorkspaces(moved!, await read())).toBe(false);
+    const returned = await read();
+    await rm(old, { recursive: true });
+    expect(sameWorkspaces(returned!, await read())).toBe(false);
+  } finally { await rm(root, { recursive: true, force: true }); }
 });

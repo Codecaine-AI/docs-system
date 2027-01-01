@@ -1,4 +1,4 @@
-import { realpath, stat } from 'node:fs/promises';
+import { lstat, realpath, stat } from 'node:fs/promises';
 import { Data, Effect, Schema } from 'effect';
 import { canActivate, createLogOnce, hasAuthoringCounts } from './activation-policy';
 
@@ -31,9 +31,32 @@ export function activationWindow<R>(guards: ActivationGuards<R>) {
   };
 }
 
-/** A slow mount must not block the supervisor from serving the previous runtime. */
+/** null means an absent registry entry. A broken link, inaccessible mount or
+ * non-directory is unknown (undefined) and must still block replacement. */
 export async function workspacePath(path: string) {
+  try { await lstat(path); } catch (error) {
+    return error instanceof Error && 'code' in error && error.code === 'ENOENT' ? null : undefined;
+  }
   try { return (await stat(path)).isDirectory() ? await realpath(path) : undefined; } catch { return undefined; }
+}
+
+/** Registry history includes temporary worktrees. Keep absent paths in the
+ * snapshot so their return invalidates the attempt. Never skip the service root. */
+export async function workspaceSnapshot(workspaces: readonly string[], required: string | undefined,
+  resolveWorkspace = workspacePath) {
+  const paths = new Map<string, string | null>();
+  const entries = new Set(workspaces);
+  if (required) entries.add(required);
+  const observed = await Promise.all([...entries].map(async workspace => [workspace, await resolveWorkspace(workspace)] as const));
+  for (const [workspace, path] of observed) {
+    if (path === undefined || (path === null && workspace === required)) return;
+    paths.set(workspace, path);
+  }
+  return paths;
+}
+
+export function sameWorkspaces(before: Map<string, string | null>, after: Map<string, string | null> | undefined) {
+  return !!after && before.size === after.size && [...before].every(([key, path]) => after.get(key) === path);
 }
 
 const isDiscovery = Schema.is(Schema.Struct({
@@ -58,11 +81,12 @@ export interface ActivatorOptions<R> {
   /** Replace the active runtime with `next`. Runs only after every guard passed. */
   swap(next: R): Promise<void>;
   log?: (message: string) => void;
+  requiredWorkspace?: string;
   resolveWorkspace?: typeof workspacePath;
 }
 
 /**
- * Activation coordinator. Checks the active runtime's task/draft gate first, so a closed gate costs
+ * Activation coordinator. Snapshots the registry before checking the active runtime, so a closed gate costs
  * one /health fetch; rediscovers every workspace on the candidate right before the swap, so the
  * candidate sees current manifest exclusions; then re-checks the gate and the request, registry and
  * candidate guards before swapping.
@@ -77,7 +101,7 @@ export function createActivator<R>(options: ActivatorOptions<R>) {
     const path = await resolveWorkspace(workspace);
     if (!path) {
       unavailable.miss(workspace, `[docs] Registered workspace unavailable: ${workspace}`);
-      return undefined;
+      return path;
     }
     unavailable.hit(workspace, `[docs] Registered workspace available again: ${workspace}`);
     return path;
@@ -91,25 +115,26 @@ export function createActivator<R>(options: ActivatorOptions<R>) {
   });
 
   const activateEffect = (active: R, next: R, unchanged: () => boolean) => Effect.gen(function* () {
+    const snapshot = () => workspaceSnapshot(options.workspaces(), options.requiredWorkspace, registeredPath);
+    const paths = yield* attempt(snapshot);
+    if (!paths || !unchanged()) return { status: 'aborted' } as const;
     const closed = yield* gate(active);
     if (closed) return closed;
-    const discovered = new Map<string, string>();
-    for (const workspace of options.workspaces()) {
-      const path = yield* attempt(() => registeredPath(workspace));
-      if (!unchanged() || !path) return { status: 'aborted' } as const;
+    for (const [workspace, path] of paths) {
+      if (!unchanged()) return { status: 'aborted' } as const;
+      if (path === null) continue;
       const result = yield* attempt(() => options.fetchRuntime(next, '/rpc', { workspace, name: 'docs_capabilities', arguments: {} }));
       if (!isDiscovery(result) || result.structuredContent.scope.workspace !== path) {
         return yield* new ActivationFailed({ message: 'Replacement could not rediscover registered workspace' });
       }
-      discovered.set(workspace, path);
     }
     if (!unchanged()) return { status: 'aborted' } as const;
     const candidateGate = yield* gate(next);
     if (candidateGate) return candidateGate;
     const reopened = yield* gate(active);
     if (reopened) return reopened;
-    const samePaths = yield* attempt(() => Promise.all([...discovered].map(async ([workspace, path]) => await registeredPath(workspace) === path)));
-    if (!samePaths.every(Boolean) || !unchanged()) return { status: 'aborted' } as const;
+    const current = yield* attempt(snapshot);
+    if (!sameWorkspaces(paths, current) || !unchanged()) return { status: 'aborted' } as const;
     yield* attempt(() => options.swap(next));
     return { status: 'activated' } as const;
   });
